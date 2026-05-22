@@ -156,6 +156,74 @@ scripts/o3/pipeline/output/indicators/combined_o3_score.csv
 
 For the RI test run, this produced 792 rows.
 
+Step 8: Run O3 Pipeline for All States
+
+To run the O3 indicator nationally, all state block-weight CSVs were downloaded from the AWS bucket and placed in:
+
+```text
+shared/pipeline/preprocessed_input/census_block_weights_2020/
+```
+
+Example filenames:
+
+```text
+census_block_weights_2020_AL.csv
+census_block_weights_2020_AK.csv
+census_block_weights_2020_RI.csv
+```
+
+Run the O3 indicator without specifying a state:
+
+```bash
+python3 o3/o3_indicator.py local
+```
+
+Expected result:
+
+```text
+Completed Ozone block-group indicator generation for 49 states
+```
+
+Per-state outputs are written to:
+
+```text
+o3/pipeline/output/indicators/
+```
+
+Each state directory contains:
+
+```text
+final_bg_scores.csv
+```
+
+Step 9: Concatenate National Outputs
+
+```bash
+python3 shared/indicator_concat.py o3/pipeline/output/indicators o3_score
+```
+
+Expected output:
+
+```text
+o3/pipeline/output/indicators/combined_o3_score.csv
+```
+
+The combined national output contains all processed state block-group ozone scores.
+
+Useful validation commands:
+
+```bash
+ls o3/pipeline/output/indicators
+```
+
+```bash
+head o3/pipeline/output/indicators/combined_o3_score.csv
+```
+
+```bash
+wc -l o3/pipeline/output/indicators/combined_o3_score.csv
+```
+
 ## Final Output
 
 The main final CSV from this local RI O3 workflow is:
