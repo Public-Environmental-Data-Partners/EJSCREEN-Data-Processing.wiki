@@ -156,7 +156,7 @@ scripts/o3/pipeline/output/indicators/combined_o3_score.csv
 
 For the RI test run, this produced 792 rows.
 
-Step 8: Run O3 Pipeline for All States
+## Step 8: Run O3 Pipeline for All States
 
 To run the O3 indicator nationally, all state block-weight CSVs were downloaded from the AWS bucket and placed in:
 
