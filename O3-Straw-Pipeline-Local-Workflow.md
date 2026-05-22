@@ -1,6 +1,6 @@
 # Ozone ('o3') Straw Pipeline Local Workflow
 
-This page documents the local workflow used to run the Ozone ('o3') indicator pipeline for Rhode Island ('RI') on macOS.
+This page documents the local workflow used to run the Ozone ('o3') indicator pipeline for Rhode Island ('RI') on macOS. The workflow was later extended to run the full O3 pipeline nationally for all available states.
 
 ## System Information
 
