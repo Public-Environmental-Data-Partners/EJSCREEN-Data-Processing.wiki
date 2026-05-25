@@ -196,7 +196,7 @@ Each state directory contains:
 final_bg_scores.csv
 ```
 
-Step 9: Concatenate National Outputs
+## Step 9: Concatenate National Outputs
 
 ```bash
 python3 shared/indicator_concat.py o3/pipeline/output/indicators o3_score
@@ -226,7 +226,7 @@ wc -l o3/pipeline/output/indicators/combined_o3_score.csv
 
 ## Final Output
 
-The main final CSV from this local RI O3 workflow is:
+The main final CSV from this local O3 workflow is:
 
 ```text
 scripts/o3/pipeline/output/indicators/combined_o3_score.csv
