@@ -127,8 +127,74 @@ toxic_releases_air/pipeline/output/indicators/combined_toxic_releases_air_score.
 
 # Current Development Status
 
-- Initial exploratory notebook reviewed
-- Candidate source dataset identified
-- Candidate source columns identified
-- Pipeline architecture planning in progress
-- Development scripts not yet implemented
+## Progress Update: Initial Data Ingestion and Preprocessing
+
+### Source Dataset Validation
+
+A preliminary preprocess script was created and tested successfully.
+
+The script reads the 2021 RSEI aggregated block-group dataset directly from:
+
+```text
+http://abt-rsei.s3.amazonaws.com/microdata2021/shapefiles/censusmicroblockgroup2021_2021_aggregated.zip
+```
+
+The dataset loaded successfully with:
+
+```text
+220,334 rows
+18 columns
+```
+
+Relevant columns identified:
+
+```text
+GEOID
+TOXCONC
+```
+
+Example output:
+
+```text
+GEOID         TOXCONC
+010059505002  40.940399
+010059505001  47.410400
+010059502001  52.004601
+```
+
+### Preprocessing
+
+A preprocessing script was developed to:
+
+1. Read the source dataset
+2. Select relevant columns
+3. Rename columns to match repository conventions
+4. Export a simplified CSV
+
+Output columns:
+
+```text
+block_group_geoid
+toxic_releases_air
+```
+
+Output file:
+
+```text
+toxic_releases_air/pipeline/preprocessed/2021_toxic_releases_air.csv
+```
+
+Successful output:
+
+```text
+Saved 220334 rows to:
+toxic_releases_air/pipeline/preprocessed/2021_toxic_releases_air.csv
+```
+
+### Next Step
+
+Develop an indicator script that:
+
+- Reads the preprocessed CSV
+- Splits records into state-level outputs
+- Writes `final_bg_scores.csv` files using the existing repository output structure
