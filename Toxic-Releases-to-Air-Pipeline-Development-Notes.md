@@ -240,3 +240,17 @@ Command:
 
 ```bash
 python3 toxic_releases_air/toxic_releases_air_indicator.py local
+```
+
+### Puerto Rico Records
+
+A row-count check was performed following the national indicator run.
+
+The source dataset contains block groups with FIPS prefix `72`, corresponding to Puerto Rico. The current implementation outputs 50 states + DC only.
+
+```text
+Puerto Rico rows: 2,594
+```
+
+Future work:
+- Determine whether Puerto Rico should be included as an additional output jurisdiction.
