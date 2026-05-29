@@ -210,6 +210,8 @@ RI: wrote 815 rows to
 toxic_releases_air/pipeline/output/indicators/RI/final_bg_scores.csv
 ```
 
+The Rhode Island output contained 815 block groups.
+
 Example output:
 
 ```text
@@ -223,10 +225,11 @@ block_group_geoid,toxic_releases_air
 
 The following components are now functioning:
 
-- Source dataset ingestion
-- Data preprocessing
-- Rhode Island indicator generation
-- State-level output creation
+- Source dataset ingestion completed
+- Data preprocessing completed
+- Rhode Island indicator generation completed
+- State-level output creation implemented
+- National execution pending
 
 ### Next Step
 
