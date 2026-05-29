@@ -191,10 +191,43 @@ Saved 220334 rows to:
 toxic_releases_air/pipeline/preprocessed/2021_toxic_releases_air.csv
 ```
 
+## Progress Update: Indicator Development
+
+### Rhode Island Test
+
+An initial indicator script was developed and tested using Rhode Island (`RI`).
+
+Command:
+
+```bash
+python3 toxic_releases_air/toxic_releases_air_indicator.py local --state RI
+```
+
+Output:
+
+```text
+RI: wrote 815 rows to
+toxic_releases_air/pipeline/output/indicators/RI/final_bg_scores.csv
+```
+
+Example output:
+
+```text
+block_group_geoid,toxic_releases_air
+440090512012,433.5010071
+440090512023,422.428009
+440090509011,1023.9500122
+```
+
+### Current Status
+
+The following components are now functioning:
+
+- Source dataset ingestion
+- Data preprocessing
+- Rhode Island indicator generation
+- State-level output creation
+
 ### Next Step
 
-Develop an indicator script that:
-
-- Reads the preprocessed CSV
-- Splits records into state-level outputs
-- Writes `final_bg_scores.csv` files using the existing repository output structure
+Run the indicator nationally and verify that state-level outputs are created successfully for all available states.
