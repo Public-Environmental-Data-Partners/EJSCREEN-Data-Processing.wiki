@@ -241,6 +241,22 @@ Command:
 ```bash
 python3 toxic_releases_air/toxic_releases_air_indicator.py local
 ```
+Results:
+
+- All 50 states completed successfully
+- District of Columbia (`DC`) completed successfully
+- No execution errors were encountered
+- Per-state `final_bg_scores.csv` files were generated
+
+Example outputs:
+
+```text
+CA: wrote 23212 rows
+TX: wrote 15811 rows
+NY: wrote 15464 rows
+RI: wrote 815 rows
+DC: wrote 450 rows
+```
 
 ### Puerto Rico Records
 
@@ -251,6 +267,103 @@ The source dataset contains block groups with FIPS prefix `72`, corresponding to
 ```text
 Puerto Rico rows: 2,594
 ```
+### Row Count Check
 
-Future work:
-- Determine whether Puerto Rico should be included as an additional output jurisdiction.
+The source dataset contained:
+
+```text
+220,334 rows
+```
+
+The concatenated output contained:
+
+```text
+217,740 rows
+```
+
+The difference was traced to Puerto Rico records (FIPS `72`), which are present in the source dataset but are not currently included in the state output mapping.
+
+## Progress Update: Concatenation
+
+### National Concatenation
+
+The shared concatenation utility was tested against the Toxic Releases to Air outputs.
+
+Initial attempt:
+
+```bash
+python3 shared/indicator_concat.py toxic_releases_air/pipeline/output/indicators toxic_releases_air_score
+```
+
+This failed because the state-level outputs contained the column:
+
+```text
+toxic_releases_air
+```
+
+rather than:
+
+```text
+toxic_releases_air_score
+```
+
+After correcting the column name, concatenation completed successfully.
+
+Command:
+
+```bash
+python3 shared/indicator_concat.py toxic_releases_air/pipeline/output/indicators toxic_releases_air
+```
+
+Output:
+
+```text
+Success! Saved 217740 rows
+```
+
+Final output:
+
+```text
+toxic_releases_air/pipeline/output/indicators/combined_toxic_releases_air.csv
+```
+
+Example output:
+
+```text
+block_group_geoid,toxic_releases_air
+500019603002,47.7872009
+500019603001,45.8818016
+500019610002,72.4228973
+```
+
+### Current Status
+
+The following components are now functioning:
+
+- Source dataset ingestion completed
+- Data preprocessing completed
+- Rhode Island indicator generation completed
+- National indicator generation completed
+- State-level output creation completed
+- National concatenation completed
+
+### Next Step
+
+Compare the generated output against the existing EJSCREEN Toxic Releases to Air dataset and determine what additional validation steps are required.
+
+# Overall Project Status
+
+Completed:
+
+- Source dataset investigation
+- Data ingestion
+- Preprocessing workflow
+- Rhode Island testing
+- National execution
+- National concatenation
+
+Outstanding:
+
+- Validation against EJSCREEN outputs
+- Decision regarding Puerto Rico inclusion
+- Integration into repository conventions and final review
