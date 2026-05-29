@@ -229,8 +229,14 @@ The following components are now functioning:
 - Data preprocessing completed
 - Rhode Island indicator generation completed
 - State-level output creation implemented
-- National execution pending
 
-### Next Step
+## Progress Update: National Execution
 
-Run the indicator nationally and verify that state-level outputs are created successfully for all available states.
+### National Run
+
+The indicator script was successfully executed for all 50 states and the District of Columbia.
+
+Command:
+
+```bash
+python3 toxic_releases_air/toxic_releases_air_indicator.py local
