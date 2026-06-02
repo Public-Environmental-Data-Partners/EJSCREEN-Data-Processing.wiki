@@ -350,7 +350,7 @@ avg.rsei
 state.avg.rsei
 ```
 
-To support validation, the `ejam2csv.py` utility was extended locally to extract `rsei` values from the EJAM API response.
+To support validation, a local modification was made to `ejam2csv.py` to allow extraction of `rsei` values from the EJAM API response.
 
 Command:
 
@@ -416,19 +416,81 @@ A small number of block groups were present in only one dataset. Initial inspect
 
 Further investigation of unmatched block groups may be conducted if necessary.
 
-### Current Status
+# Final Status Summary
 
-The following components are now functioning:
+## Completed
 
-- Source dataset ingestion completed
-- Data preprocessing completed
-- Rhode Island indicator generation completed
-- National indicator generation completed
-- National concatenation completed
-- Initial validation completed
+The following components have been successfully implemented and tested:
 
-### Next Steps
+- Source dataset identification and acquisition
+- Data ingestion from the 2021 RSEI aggregated block-group dataset
+- Data preprocessing and standardization
+- Rhode Island prototype testing
+- National execution for all 50 states and the District of Columbia
+- State-level output generation
+- National output concatenation
+- Initial validation against EJAM `rsei` values
+- Development documentation and workflow tracking
 
-- Investigate unmatched Rhode Island block groups if needed
-- Check whether Puerto Rico should be included in the output mapping
-- Review implementation against repository conventions
+## Key Outputs
+
+Preprocessed dataset:
+
+```text
+toxic_releases_air/pipeline/preprocessed/2021_toxic_releases_air.csv
+```
+
+Rows:
+
+```text
+220,334
+```
+
+National concatenated output:
+
+```text
+toxic_releases_air/pipeline/output/indicators/combined_toxic_releases_air.csv
+```
+
+Rows:
+
+```text
+217,740
+```
+
+## Validation Summary
+
+Rhode Island validation was performed using EJAM `rsei` values as the reference dataset.
+
+Results:
+
+```text
+EJAM rows: 792
+Pipeline rows: 815
+Matched rows: 739
+
+Percent matched relative to EJAM: 93.3%
+Percent matched relative to pipeline: 90.7%
+
+Mean absolute difference: 15.18
+RMSE: 94.70
+Correlation: 0.992
+```
+
+These results indicate strong agreement between the generated Toxic Releases to Air values and the EJAM reference values.
+
+## Current Assessment
+
+The Toxic Releases to Air pipeline is functioning end-to-end and is capable of:
+
+```text
+Source Data
+→ Preprocessing
+→ State Outputs
+→ National Outputs
+→ Concatenation
+→ Validation
+```
+Initial validation results indicate that the pipeline successfully reproduces the EJAM RSEI indicator with strong agreement across matched Rhode Island block groups.
+
+Additional work is primarily focused on validation review, implementation decisions, and repository integration.
