@@ -416,9 +416,9 @@ A small number of block groups were present in only one dataset. Initial inspect
 
 ### Investigation of Unmatched Block Groups
 
-An additional review was conducted on block groups that appeared in only one dataset.
+*** Look into this further***
 
-The unmatched records were not randomly distributed. In many cases, unmatched EJAM block groups shared the same state, county, and tract identifiers as block groups present in the generated output, but differed in their final block-group numbering.
+-In many cases, unmatched EJAM block groups shared the same state, county, and tract identifiers as block groups present in the generated output, but differed in their final block-group numbering.
 
 Examples:
 
@@ -432,7 +432,7 @@ Pipeline:  440070003001–440070003006
 
 These findings suggest that many of the unmatched records may be attributable to differences in Census geography vintages or block-group coding conventions rather than issues with the Toxic Releases to Air calculations themselves.
 
-Further investigation may be warranted, but the validation results and matched-record comparisons indicate that the generated indicator values are highly consistent with the EJAM reference values.
+Further investigation is needed.
 
 # Final Status Summary
 
@@ -494,9 +494,6 @@ Mean absolute difference: 15.18
 RMSE: 94.70
 Correlation: 0.992
 ```
-
-These results indicate strong agreement between the generated Toxic Releases to Air values and the EJAM reference values.
-
 ## Current Assessment
 
 The Toxic Releases to Air pipeline is functioning end-to-end and is capable of:
@@ -509,6 +506,5 @@ Source Data
 → Concatenation
 → Validation
 ```
-Initial validation results indicate that the pipeline successfully reproduces the EJAM RSEI indicator with strong agreement across matched Rhode Island block groups.
 
 Additional work will be focused on validation review, implementation decisions, and repository integration.
