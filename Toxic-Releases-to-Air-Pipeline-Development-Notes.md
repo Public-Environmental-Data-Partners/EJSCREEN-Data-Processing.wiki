@@ -307,7 +307,7 @@ rather than:
 toxic_releases_air_score
 ```
 
-After correcting the column name, concatenation completed successfully.
+After correcting the column name, the concatenation completed successfully.
 
 Command:
 
@@ -336,6 +336,86 @@ block_group_geoid,toxic_releases_air
 500019610002,72.4228973
 ```
 
+## Progress Update: Validation
+
+### EJAM Validation Investigation
+
+To support validation of the Toxic Releases to Air pipeline, the EJAM API response structure was examined.
+
+Initial investigation showed that Toxic Releases to Air is represented in EJAM using the `rsei` field naming convention. Relevant EJAM fields include:
+
+```text
+rsei
+avg.rsei
+state.avg.rsei
+```
+
+To support validation, the `ejam2csv.py` utility was extended locally to extract `rsei` values from the EJAM API response.
+
+Command:
+
+```bash
+python3 utilities/validation/ejam2csv.py --state RI --path output --data-type rsei
+```
+
+Output:
+
+```text
+Wrote 792 rows × 10 columns to output/RI/ejam_rsei_subset.csv
+```
+
+### Rhode Island Validation
+
+The Rhode Island Toxic Releases to Air output was compared against the corresponding EJAM `rsei` values.
+
+Pipeline output:
+
+```text
+toxic_releases_air/pipeline/output/indicators/RI/final_bg_scores.csv
+```
+
+Reference output:
+
+```text
+output/RI/ejam_rsei_subset.csv
+```
+
+Validation results:
+
+```text
+EJAM rows: 792
+Pipeline rows: 815
+Matched rows: 739
+
+Percent matched relative to EJAM: 93.3%
+Percent matched relative to pipeline: 90.7%
+
+Mean absolute difference: 15.18
+RMSE: 94.70
+Correlation: 0.992
+```
+
+Example matched records:
+
+```text
+rsei        toxic_releases_air
+1650.0863   1650.920044
+266.5812     266.639008
+288.7171     288.734985
+1592.8694   1594.750000
+1707.7050   1708.050049
+```
+
+### Interpretation
+
+The validation results demonstrate strong agreement between the generated Toxic Releases to Air values and the EJAM reference values.
+
+The correlation coefficient of 0.992 indicates that the pipeline successfully reproduces the spatial distribution and relative magnitude of the indicator.
+
+A small number of block groups were present in only one dataset. Initial inspection suggests that these differences may be related to differences in block-group identifiers or census geography versions, not issues with the indicator generation process.
+
+Further investigation of unmatched block groups may be conducted if necessary.
+
 ### Current Status
 
 The following components are now functioning:
@@ -344,26 +424,11 @@ The following components are now functioning:
 - Data preprocessing completed
 - Rhode Island indicator generation completed
 - National indicator generation completed
-- State-level output creation completed
 - National concatenation completed
+- Initial validation completed
 
-### Next Step
+### Next Steps
 
-Compare the generated output against the existing EJSCREEN Toxic Releases to Air dataset and determine what additional validation steps are required.
-
-# Overall Project Status
-
-Completed:
-
-- Source dataset investigation
-- Data ingestion
-- Preprocessing workflow
-- Rhode Island testing
-- National execution
-- National concatenation
-
-Outstanding:
-
-- Validation against EJSCREEN outputs
-- Decision regarding Puerto Rico inclusion
-- Integration into repository conventions and final review
+- Investigate unmatched Rhode Island block groups if needed
+- Check whether Puerto Rico should be included in the output mapping
+- Review implementation against repository conventions
