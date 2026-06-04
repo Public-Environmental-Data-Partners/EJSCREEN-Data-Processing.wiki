@@ -497,6 +497,26 @@ Correlation: 0.9897
 
 The same pattern was observed in Rhode Island and Pennsylvania. Unmatched EJAM block groups frequently shared identical state, county, and tract identifiers with generated outputs, differing only in the final block-group numbering.
 
+### TIGER/Line Check
+
+A TIGER/Line check was conducted for one Rhode Island unmatched tract using the 2020 Census block-group shapefile:
+
+```text
+shared/pipeline/downloads/tiger_lines/2020/bg/tl_2020_44_bg.zip
+```
+For the selected tract, the EJAM-only GEOIDs were present in TIGER 2020, while the corresponding RSEI/pipeline GEOIDs were not.
+
+```text
+GEOID          TIGER 2020   RSEI source
+440050401041   True         False
+440050401042   True         False
+440050401051   True         False
+440050401031   False        True
+440050401032   False        True
+440050401033   False        True
+```
+This suggests that the unmatched block groups are potentially caused by differences between the RSEI source geography and the TIGER 2020/EJAM geography, rather than an error introduced by the Toxic Releases to Air pipeline.
+
 # Final Status Summary
 
 ## Completed
