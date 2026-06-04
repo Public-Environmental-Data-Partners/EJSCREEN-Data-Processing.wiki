@@ -410,8 +410,6 @@ rsei        toxic_releases_air
 
 The validation results demonstrate strong agreement between the generated Toxic Releases to Air values and the EJAM reference values.
 
-The correlation coefficient of 0.992 indicates that the pipeline successfully reproduces the spatial distribution and relative magnitude of the indicator.
-
 A small number of block groups were present in only one dataset. Initial inspection suggests that these differences may be related to differences in block-group identifiers or census geography versions, not issues with the indicator generation process.
 
 ### Investigation of Unmatched Block Groups
@@ -460,6 +458,28 @@ Similar patterns were observed for several additional unmatched block groups.
 These findings suggest that the unmatched records may not be the result of errors in the Toxic Releases to Air calculations. Instead, the evidence points toward possible differences in Census geography vintages, block-group definitions, or GEOID coding conventions between the RSEI source dataset and the EJAM reference dataset.
 
 At present, the exact source of these discrepancies remains unresolved. Additional validation using other states is planned to determine whether similar patterns occur elsewhere.
+
+### Additional Validation: Pennsylvania
+
+To determine whether the Rhode Island results were representative, the validation workflow was repeated for Pennsylvania.
+
+Results:
+
+```text
+EJAM rows: 10,173
+Pipeline rows: 9,740
+Matched rows: 8,382
+
+Percent matched relative to EJAM: 82.4%
+Percent matched relative to pipeline: 86.1%
+
+Correlation: 0.9897
+
+The Pennsylvania validation produced a correlation comparable to the Rhode Island results, suggesting strong agreement between matched records.
+
+An investigation of unmatched Pennsylvania block groups identified 1,791 unmatched EJAM records distributed across 894 census tracts. Similar to Rhode Island, many unmatched records shared the same state, county, and tract identifiers as records in the generated output while differing in their final block-group numbering.
+
+These findings suggest that the mismatch is systematic and may reflect differences in geographic definitions, Census vintages, or GEOID conventions between EJAM and the source RSEI dataset.
 
 # Final Status Summary
 
