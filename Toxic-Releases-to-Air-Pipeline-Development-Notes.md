@@ -463,6 +463,25 @@ At present, the exact source of these discrepancies remains unresolved. Addition
 
 To determine whether the Rhode Island results were representative, the validation workflow was repeated for Pennsylvania.
 
+The same unmatched-GEOID pattern was observed in Pennsylvania.
+
+Examples:
+
+```text
+EJAM:      420010308011
+           420010308012
+           420010308021
+           420010308022
+           420010308031
+           420010308032
+
+Pipeline:  420010308001
+           420010308002
+           420010308003
+           420010308004
+
+```
+
 Results:
 
 ```text
