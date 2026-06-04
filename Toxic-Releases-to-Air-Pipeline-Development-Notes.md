@@ -416,23 +416,50 @@ A small number of block groups were present in only one dataset. Initial inspect
 
 ### Investigation of Unmatched Block Groups
 
-*** Look into this further***
+Following the Rhode Island validation, an investigation was conducted to better understand the block groups that appeared in only one dataset.
 
--In many cases, unmatched EJAM block groups shared the same state, county, and tract identifiers as block groups present in the generated output, but differed in their final block-group numbering.
+A comparison of unmatched EJAM and pipeline GEOIDs revealed that many records were not completely unrelated. Instead, they frequently shared the same state, county, and census tract identifiers while differing only in the final block-group numbering.
 
-Examples:
+Examples include:
 
 ```text
 EJAM:      440050401041
-Pipeline:  440050401031–440050401036
+           440050401042
+           440050401051
+           440050401052
+           440050401053
 
-EJAM:      440070003011–440070003024
-Pipeline:  440070003001–440070003006
+Pipeline:  440050401031
+           440050401032
+           440050401033
+           440050401034
+           440050401035
+           440050401036
 ```
 
-These findings suggest that many of the unmatched records may be attributable to differences in Census geography vintages or block-group coding conventions rather than issues with the Toxic Releases to Air calculations themselves.
+and
 
-Further investigation is needed.
+```text
+EJAM:      440070003011
+           440070003012
+           440070003021
+           440070003022
+           440070003023
+           440070003024
+
+Pipeline:  440070003001
+           440070003002
+           440070003003
+           440070003004
+           440070003005
+           440070003006
+```
+
+Similar patterns were observed for several additional unmatched block groups.
+
+These findings suggest that the unmatched records may not be the result of errors in the Toxic Releases to Air calculations. Instead, the evidence points toward possible differences in Census geography vintages, block-group definitions, or GEOID coding conventions between the RSEI source dataset and the EJAM reference dataset.
+
+At present, the exact source of these discrepancies remains unresolved. Additional validation using other states is planned to determine whether similar patterns occur elsewhere.
 
 # Final Status Summary
 
