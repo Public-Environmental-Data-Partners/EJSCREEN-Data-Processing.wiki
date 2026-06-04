@@ -234,7 +234,7 @@ The following components are now functioning:
 
 ### National Run
 
-The indicator script was successfully executed for all 50 states and the District of Columbia.
+The indicator script was successfully executed for all 50 states, the District of Columbia, and Puerto Rico.
 
 Command:
 
@@ -258,16 +258,9 @@ RI: wrote 815 rows
 DC: wrote 450 rows
 ```
 
-### Puerto Rico Records
+### Puerto Rico Inclusion
 
-A row-count check was performed following the national indicator run.
-
-The source dataset contains block groups with FIPS prefix `72`, corresponding to Puerto Rico. The current implementation outputs 50 states + DC only.
-
-```text
-Puerto Rico rows: 2,594
-```
-### Row Count Check
+A row-count discrepancy was initially observed following the national execution.
 
 The source dataset contained:
 
@@ -275,13 +268,44 @@ The source dataset contained:
 220,334 rows
 ```
 
-The concatenated output contained:
+while the combined national output contained:
 
 ```text
 217,740 rows
 ```
 
-The difference was traced to Puerto Rico records (FIPS `72`), which are present in the source dataset but are not currently included in the state output mapping.
+Investigation showed that the missing records corresponded to Puerto Rico block groups (FIPS prefix `72`).
+
+A total of:
+
+```text
+2,594 Puerto Rico records
+```
+
+were present in the source dataset but were not being processed because Puerto Rico was not included in the state mapping used by the indicator script.
+
+After adding:
+
+```python
+"PR": "72"
+```
+
+to the state mapping, the Puerto Rico output was successfully generated:
+
+```text
+PR: wrote 2594 rows to
+toxic_releases_air/pipeline/output/indicators/PR/final_bg_scores.csv
+```
+
+The national indicator run and concatenation were then repeated.
+
+Final output:
+
+```text
+220,334 rows
+```
+
+This matches the number of records in the preprocessed dataset, confirming that Puerto Rico is now included in the national output.
 
 ## Progress Update: Concatenation
 
@@ -318,7 +342,7 @@ python3 shared/indicator_concat.py toxic_releases_air/pipeline/output/indicators
 Output:
 
 ```text
-Success! Saved 217740 rows
+Success! Saved 220334 rows
 ```
 
 Final output:
@@ -461,9 +485,9 @@ At present, the exact source of these discrepancies remains unresolved. Addition
 
 ### Additional Validation: Pennsylvania
 
-To determine whether the Rhode Island results were representative, the validation workflow was repeated for Pennsylvania.
+The Pennsylvania validation produced a correlation comparable to the Rhode Island results, suggesting strong agreement between matched records despite the lower match rate.
 
-The same unmatched-GEOID pattern was observed in Pennsylvania.
+The same unmatched-GEOID pattern observed in Rhode Island was present in Pennsylvania, providing additional evidence that the discrepancy may be related to geography definitions rather than indicator calculations.
 
 Examples:
 
@@ -517,6 +541,26 @@ GEOID          TIGER 2020   RSEI source
 ```
 This suggests that the unmatched block groups are potentially caused by differences between the RSEI source geography and the TIGER 2020/EJAM geography, rather than an error introduced by the Toxic Releases to Air pipeline.
 
+### RSEI Source Verification
+
+To determine whether the unmatched GEOIDs originated from the pipeline implementation or from the source data itself, selected Rhode Island GEOIDs were checked directly against the preprocessed RSEI dataset.
+
+Results:
+
+```text
+GEOID          Exists in RSEI Source
+440050401041   False
+440050401042   False
+440050401051   False
+440050401031   True
+440050401032   True
+440050401033   True
+```
+
+This confirms that the GEOIDs appearing in the generated output originate directly from the RSEI source dataset rather than being introduced by the Toxic Releases to Air pipeline.
+
+Combined with the TIGER/Line investigation, this suggests that the observed mismatches may be caused by differences between the geography used in the RSEI source dataset and the geography used by TIGER 2020 and EJAM. 
+
 # Final Status Summary
 
 ## Completed
@@ -527,7 +571,7 @@ The following components have been successfully implemented and tested:
 - Data ingestion from the 2021 RSEI aggregated block-group dataset
 - Data preprocessing and standardization
 - Rhode Island prototype testing
-- National execution for all 50 states and the District of Columbia
+- National execution for all 50 states, the District of Columbia, and Puerto Rico
 - State-level output generation
 - National output concatenation
 - Initial validation against EJAM `rsei` values
@@ -556,7 +600,7 @@ toxic_releases_air/pipeline/output/indicators/combined_toxic_releases_air.csv
 Rows:
 
 ```text
-217,740
+220,334
 ```
 
 ## Current Assessment
@@ -572,4 +616,4 @@ Source Data
 → Validation
 ```
 
-Additional work will be focused on investigation of unmatched GEOIDS.
+Remaining investigation focuses on understanding the source of unmatched GEOIDs observed during validation. Initial evidence from Rhode Island and Pennsylvania suggests that the discrepancies may be related to differences between RSEI source geographies and TIGER 2020/EJAM geographies rather than errors in the Toxic Releases to Air calculations.
