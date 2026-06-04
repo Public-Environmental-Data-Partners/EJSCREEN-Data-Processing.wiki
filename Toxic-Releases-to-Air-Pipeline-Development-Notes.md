@@ -495,11 +495,7 @@ Percent matched relative to pipeline: 86.1%
 Correlation: 0.9897
 ```
 
-The Pennsylvania validation produced a correlation comparable to the Rhode Island results, suggesting strong agreement between matched records.
-
-An investigation of unmatched Pennsylvania block groups identified 1,791 unmatched EJAM records distributed across 894 census tracts. Similar to Rhode Island, many unmatched records shared the same state, county, and tract identifiers as records in the generated output while differing in their final block-group numbering.
-
-These findings suggest that the mismatch is systematic and may reflect differences in geographic definitions, Census vintages, or GEOID conventions between EJAM and the source RSEI dataset.
+The same pattern was observed in Rhode Island and Pennsylvania. Unmatched EJAM block groups frequently shared identical state, county, and tract identifiers with generated outputs, differing only in the final block-group numbering.
 
 # Final Status Summary
 
