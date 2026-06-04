@@ -474,6 +474,7 @@ Percent matched relative to EJAM: 82.4%
 Percent matched relative to pipeline: 86.1%
 
 Correlation: 0.9897
+```
 
 The Pennsylvania validation produced a correlation comparable to the Rhode Island results, suggesting strong agreement between matched records.
 
@@ -523,24 +524,6 @@ Rows:
 217,740
 ```
 
-## Validation Summary
-
-Rhode Island validation was performed using EJAM `rsei` values as the reference dataset.
-
-Results:
-
-```text
-EJAM rows: 792
-Pipeline rows: 815
-Matched rows: 739
-
-Percent matched relative to EJAM: 93.3%
-Percent matched relative to pipeline: 90.7%
-
-Mean absolute difference: 15.18
-RMSE: 94.70
-Correlation: 0.992
-```
 ## Current Assessment
 
 The Toxic Releases to Air pipeline is functioning end-to-end and is capable of:
@@ -554,4 +537,4 @@ Source Data
 → Validation
 ```
 
-Additional work will be focused on validation review, implementation decisions, and repository integration.
+Additional work will be focused on investigation of unmatched GEOIDS.
