@@ -15,7 +15,7 @@ To investigate this discrepancy, the goal is to reproduce the Toxic Releases to 
 
 ---
 
-# Proposed Workflow
+# Workflow Overview
 
 1. Upload the raw 2021 RSEI microdata to Google Cloud Storage.
 2. Decompress the dataset in Google Cloud.
@@ -36,36 +36,43 @@ The raw 2021 RSEI microdata file was downloaded from:
 
 ```text
 http://abt-rsei.s3.amazonaws.com/microdata2021/micro2021_2021.csv.gz
+```
 
 Local working directory:
 
 ```text
 scripts/toxic_releases_air/gcloud_workflow/
+```
 
 Downloaded file:
 
 ```text
 micro2021_2021.csv.gz
+```
 
 File size:
 
 ```text
 21 GB
+```
 
-The initial download was interrupted due to a connection reset, but the download was successfully resumed using:
+The initial download was interrupted due to a connection reset. The transfer was resumed using curl's resume option rather than restarting the download:
 
 ```text
 curl -C - -O http://abt-rsei.s3.amazonaws.com/microdata2021/micro2021_2021.csv.gz
+```
 
 The completed file was verified locally with:
 
 ```text
 ls -lh micro2021_2021.csv.gz
+```
 
 Output:
 
-``text
+```text
 -rw-r--r--  1 victoriagonzalez  staff    21G  micro2021_2021.csv.gz
+```
 
 ## Step 2: Upload Raw Microdata to Google Cloud Storage
 
@@ -73,20 +80,24 @@ Google Cloud Storage bucket:
 
 ```text
 rsei-disaggregated
+```
 
 A folder was created in the bucket for the raw microdata:
 
 ```text
 micro2021_2021/
+```
 
 The following file was uploaded to Google Cloud Storage:
 
 ```text
 micro2021_2021.csv.gz
+```
 
 Cloud Storage path:
 
 ```text
 gs://rsei-disaggregated/micro2021_2021/micro2021_2021.csv.gz
+```
 
-## Step 3: Decompress Microdata in Google Cloud
+## Step 3: Decompress the Dataset Using the Google Cloud Bulk Decompress Template
