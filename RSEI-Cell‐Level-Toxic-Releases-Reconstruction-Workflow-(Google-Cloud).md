@@ -122,30 +122,98 @@ micro2021_2021/
 
 The initial browser upload failed multiple times due to interrupted network connections.
 
-To improve reliability, the upload was restarted using the Google Cloud CLI:
+To improve reliability, the upload was restarted using the Google Cloud CLI. An initial upload using gcloud storage cp failed during the parallel composite upload stage. The upload was repeated using gsutil, which completed successfully using a resumable upload.
+
+Upload command:
 
 ```bash
-gcloud storage cp micro2021_2021.csv.gz gs://rsei-disaggregated/micro2021_2021/
+gsutil cp micro2021_2021.csv.gz gs://rsei-disaggregated/micro2021_2021/
 ```
 
-The CLI performs resumable parallel uploads, making it more suitable for transferring large (>20 GB) datasets.
+The uploaded object was verified using:
 
+```bash
+gcloud storage ls gs://rsei-disaggregated/micro2021_2021/
+
+gcloud storage ls -L gs://rsei-disaggregated/micro2021_2021/micro2021_2021.csv.gz
+```
+
+Uploaded object:
+
+```text
+gs://rsei-disaggregated/micro2021_2021/micro2021_2021.csv.gz
+```
+
+Verified object size:
+
+```text
+20.75 GiB
+```
 ---
 
-## Step 4: Compile 2020 Census Block Group Crosswalk
+## Step 4: Compile and Upload the 2020 Census Block Group Crosswalk
 
-The following EPA block-group crosswalk datasets were downloaded:
+The RSEI microdata is provided at the individual grid-cell level. To reconstruct block-group level toxicity values, a national 2020 Census block-group crosswalk is required. This crosswalk identifies every Census block group intersecting each RSEI grid cell along with the area-based weighting variables used during aggregation.
 
-- CONUS
-- Alaska
-- Hawaii
-- Puerto Rico
-- Guam
-- American Samoa
+### Download Crosswalk Files
 
-These six datasets were concatenated into a single national crosswalk using a local Python script.
+The following six EPA crosswalk files were downloaded from:
 
-Compiled output:
+```text
+https://gaftp.epa.gov/rsei/Census_XWalks/2020_Census_Geographies/
+```
+
+Downloaded datasets:
+
+- conus_blockgroup_xwalk_2020_area.csv
+- alaska_blockgroup_xwalk_2020_area.csv
+- hawaii_blockgroup_xwalk_2020_area.csv
+- puertorico_blockgroup_xwalk_2020_area.csv
+- guam_blockgroup_xwalk_2020_area.csv
+- americansomoa_blockgroup_xwalk_2020_area.csv
+
+The CONUS crosswalk download was interrupted during transfer and successfully resumed using:
+
+```bash
+curl -C - -O https://gaftp.epa.gov/rsei/Census_XWalks/2020_Census_Geographies/conus_blockgroup_xwalk_2020_area.csv
+```
+
+### Compile National Crosswalk
+
+A Python utility (`compile_crosswalk.py`) was created to combine the six regional 2020 Census block-group crosswalk files into a single national dataset.
+
+Script location:
+
+```text
+scripts/toxic_releases_air/gcloud_workflow/crosswalk/compile_crosswalk.py
+```
+
+The script performs the following steps:
+
+1. Reads each of the six regional 2020 Census block-group crosswalk files individually using pandas.
+2. Concatenates the six datasets into a single national DataFrame.
+3. Reports the number of rows read from each input file.
+4. Exports the compiled dataset as `crosswalk_2020.csv`.
+5. Prints the first few rows of the compiled dataset for verification.
+
+Run using:
+
+```bash
+python3 compile_crosswalk.py
+```
+
+Execution of the compilation script produced the following output:
+
+| Dataset | Rows |
+|----------|-------------:|
+| American Samoa | 2,282 |
+| Guam | 7,713 |
+| Hawaii | 51,441 |
+| Puerto Rico | 44,008 |
+| Alaska | 2,619,575 |
+| CONUS | 15,162,671 |
+
+Final compiled dataset:
 
 ```text
 crosswalk_2020.csv
@@ -153,36 +221,43 @@ crosswalk_2020.csv
 
 Output statistics:
 
-- Rows: **17,887,690**
+- Total rows: **17,887,690**
 - File size: **979 MB**
 
-The compiled crosswalk is being uploaded to Google Cloud Storage:
+The first few rows were inspected using:
 
-```text
-gs://rsei-disaggregated/crosswalk_2020/crosswalk_2020.csv
+```bash
+head -5 ../crosswalk_2020.csv
 ```
 
-Upload performed using:
+to verify that the merged file contained the expected schema:
+
+```text
+Grid,X,Y,ID,IntArea,P_T_C,P_C_T,P_CP_T,P_CHH_T
+```
+
+These fields contain the spatial intersection and weighting variables that will later be used to allocate cell-level toxicity values to 2020 Census block groups during the BigQuery aggregation workflow.
+
+This approach provides a reproducible method for generating a national crosswalk while allowing each source dataset to be verified independently before export.
+
+### Upload Compiled Crosswalk
+
+The compiled crosswalk was uploaded to Google Cloud Storage:
 
 ```bash
 gcloud storage cp ../crosswalk_2020.csv gs://rsei-disaggregated/crosswalk_2020/
 ```
 
----
+Upload verification:
 
-## Step 5: Load Data into BigQuery
-
-Pending completion of Cloud Storage uploads.
-
-The following tables will be created inside the dataset:
-
-```text
-rsei_cell_reconstruction.micro2021_2021
-rsei_cell_reconstruction.crosswalk_2020
+```bash
+gcloud storage ls gs://rsei-disaggregated/crosswalk_2020/
 ```
 
-The microdata table will be created from the decompressed CSV generated by the Google Cloud Dataflow Bulk Decompress template.
+Final Cloud Storage object:
 
-The compiled crosswalk table will be created directly from the uploaded CSV.
+```text
+gs://rsei-disaggregated/crosswalk_2020/crosswalk_2020.csv
+```
 
----
+## Step 5: Configure Dataflow for Cloud Decompression
