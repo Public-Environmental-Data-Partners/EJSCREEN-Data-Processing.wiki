@@ -260,4 +260,156 @@ Final Cloud Storage object:
 gs://rsei-disaggregated/crosswalk_2020/crosswalk_2020.csv
 ```
 
+---
+
 ## Step 5: Configure Dataflow for Cloud Decompression
+
+The Google Cloud **Bulk Decompress Files on Cloud Storage** Dataflow template was selected to decompress the uploaded RSEI microdata directly within Google Cloud Storage. Performing the decompression in the cloud avoids downloading and expanding the 20+ GB compressed dataset locally before importing it into BigQuery.
+
+### Initial Dataflow Configuration
+
+A new Dataflow job was created using the **Bulk Decompress Files on Cloud Storage** template.
+
+Configuration:
+
+**Job name**
+
+```text
+decompress-micro2021
+```
+
+**Region**
+
+```text
+us-central1
+```
+
+**Input file**
+
+```text
+gs://rsei-disaggregated/micro2021_2021/micro2021_2021.csv.gz
+```
+
+**Output directory**
+
+```text
+gs://rsei-disaggregated/micro2021_2021/decompressed/
+```
+
+**Failure file**
+
+```text
+gs://rsei-disaggregated/micro2021_2021/decompressed/failed.csv
+```
+
+**Temporary location**
+
+```text
+gs://rsei-disaggregated/temp/
+```
+
+---
+
+### IAM Permissions
+
+The first attempt to launch the Dataflow job failed because the authenticated user did not have permission to impersonate the Dataflow service account.
+
+Required permission:
+
+```text
+iam.serviceAccounts.actAs
+```
+
+After the appropriate IAM role was granted, the Dataflow job launched successfully.
+
+---
+
+### Cloud Logging
+
+The initial Dataflow job entered the **Running** state but terminated after several minutes.
+
+To diagnose the failure, Cloud Logging access was requested and subsequently enabled.
+
+Using the Dataflow job logs, the underlying error was identified as:
+
+```text
+ZONE_RESOURCE_POOL_EXHAUSTED
+```
+
+The logs indicated repeated failures to provision Compute Engine worker instances within the selected region.
+
+Affected zones included:
+
+```text
+us-central1-f
+us-central1-b
+```
+
+Representative log message:
+
+```text
+Startup of the worker pool failed to bring up any of the desired workers.
+
+ZONE_RESOURCE_POOL_EXHAUSTED:
+The zone does not have enough resources available to fulfill the request.
+Try a different zone, or try again later.
+```
+
+This demonstrated that the failure was caused by temporary Google Cloud infrastructure capacity rather than an issue with the workflow, permissions, input data, or Cloud Storage configuration.
+
+---
+
+### Regional Retry
+
+Following discussion with the project supervisor, the workflow was rerun using a different Dataflow regional endpoint.
+
+A new job was configured with:
+
+**Job name**
+
+```text
+decompress-micro2021-v3
+```
+
+**Region**
+
+```text
+northamerica-northeast2
+```
+
+**Input file**
+
+```text
+gs://rsei-disaggregated/micro2021_2021/micro2021_2021.csv.gz
+```
+
+**Output directory**
+
+```text
+gs://rsei-disaggregated/micro2021_2021/decompressed_v3/
+```
+
+**Failure file**
+
+```text
+gs://rsei-disaggregated/micro2021_2021/decompressed_v3/failed.csv
+```
+
+**Temporary location**
+
+```text
+gs://rsei-disaggregated/temp/
+```
+
+---
+
+### Successful Decompression
+
+The rerun completed successfully using the `northamerica-northeast2` regional endpoint.
+
+This confirmed that the original failures were caused by temporary Compute Engine resource availability within `us-central1` rather than any issue with the workflow itself.
+
+The decompressed CSV was written to:
+
+```text
+gs://rsei-disaggregated/micro2021_2021/decompressed_v3/
