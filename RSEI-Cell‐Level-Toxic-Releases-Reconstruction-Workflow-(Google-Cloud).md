@@ -591,3 +591,127 @@ The resulting table contained:
 - **19 columns**
 
 This table represents the working dataset used for reconstruction. Each row corresponds to a single RSEI grid cell intersecting a Rhode Island Census block group and includes both the cell-level toxicity metrics and the crosswalk weighting variables needed for block-group aggregation.
+
+---
+
+## Step 9: Calculate Weighted Toxicity Contributions
+
+After joining the Rhode Island crosswalk with the national RSEI microdata, the next step was to compute each grid cell's contribution to the toxicity of every intersecting Census block group.
+
+For each cell–block group intersection, the weighted toxicity contribution was calculated as:
+
+```text
+TOXCONC × P_C_T × P_T_C
+```
+
+where:
+
+- `TOXCONC` is the toxicity concentration associated with the RSEI grid cell.
+- `P_C_T` is the proportion of the grid cell contained within the Census block group.
+- `P_T_C` is the proportion of the Census block group covered by the grid cell.
+
+This follows the reconstruction methodology described in the project workflow by first allocating each cell's toxicity according to the fraction of the cell contained within the block group and then weighting that contribution according to the fraction of the block group's area represented by the cell.
+
+The weighted contributions were calculated in BigQuery using:
+
+```sql
+CREATE OR REPLACE TABLE
+`canada-edj.rsei_cell_reconstruction.ri_weighted_toxicity`
+AS
+SELECT
+    block_group_geoid,
+    Grid,
+    X,
+    Y,
+    ReleaseNumber,
+    ChemicalNumber,
+    FacilityNumber,
+    Media,
+    ToxConc,
+    P_C_T,
+    P_T_C,
+    ToxConc * P_C_T * P_T_C AS weighted_toxconc
+FROM `canada-edj.rsei_cell_reconstruction.ri_microdata_joined`;
+```
+
+The resulting table was verified using:
+
+```bash
+bq show rsei_cell_reconstruction.ri_weighted_toxicity
+```
+
+and
+
+```bash
+bq query --use_legacy_sql=false \
+'SELECT * FROM `canada-edj.rsei_cell_reconstruction.ri_weighted_toxicity` LIMIT 5;'
+```
+
+The weighted toxicity table contained:
+
+- **3,588,970 rows**
+- **12 columns**
+
+A quality assurance check confirmed that the majority of intersections produced non-zero weighted toxicity values.
+
+```text
+Total joined rows:     3,588,970
+Positive weighted rows: 3,502,775
+```
+
+The remaining rows correspond to cells with zero toxicity values or negligible spatial overlap.
+
+---
+
+## Step 10: Aggregate Weighted Toxicity by Census Block Group
+
+The weighted toxicity contributions were aggregated to the Census block group level by summing the weighted contributions from every intersecting RSEI grid cell.
+
+The aggregation was performed using:
+
+```sql
+CREATE OR REPLACE TABLE
+`canada-edj.rsei_cell_reconstruction.ri_blockgroup_toxicity`
+AS
+SELECT
+    block_group_geoid,
+    SUM(weighted_toxconc) AS reconstructed_toxconc
+FROM `canada-edj.rsei_cell_reconstruction.ri_weighted_toxicity`
+GROUP BY block_group_geoid;
+```
+
+The aggregated table was verified using:
+
+```bash
+bq show rsei_cell_reconstruction.ri_blockgroup_toxicity
+```
+
+and
+
+```bash
+bq query --use_legacy_sql=false \
+'SELECT *
+FROM `canada-edj.rsei_cell_reconstruction.ri_blockgroup_toxicity`
+ORDER BY reconstructed_toxconc DESC
+LIMIT 10;'
+```
+
+The resulting table contained:
+
+- **792 Rhode Island Census block groups**
+
+Summary statistics were computed to verify that the reconstructed values were reasonable prior to comparison with EJAM:
+
+| Statistic | Value |
+|-----------|-------:|
+| Block groups | 792 |
+| Minimum | 17.34 |
+| Median | 323.59 |
+| Mean | 429.34 |
+| Maximum | 7190.58 |
+
+The reconstructed toxicity values exhibited the expected right-skewed distribution, with a relatively small number of block groups containing substantially higher toxicity concentrations than the statewide median.
+
+---
+
+## Step 11: Validation
