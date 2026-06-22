@@ -413,3 +413,181 @@ The decompressed CSV was written to:
 
 ```text
 gs://rsei-disaggregated/micro2021_2021/decompressed_v3/
+```
+---
+
+## Step 6: Load Datasets into BigQuery
+
+A new BigQuery dataset was created to store all intermediate tables used during reconstruction:
+
+```text
+rsei_cell_reconstruction
+```
+
+### Load the National Crosswalk
+
+The compiled national crosswalk was imported from Google Cloud Storage into BigQuery using the command-line interface.
+
+Command:
+
+```bash
+bq load \
+--source_format=CSV \
+--skip_leading_rows=1 \
+rsei_cell_reconstruction.crosswalk_2020 \
+gs://rsei-disaggregated/crosswalk_2020/crosswalk_2020.csv \
+Grid:INTEGER,X:INTEGER,Y:INTEGER,ID:STRING,IntArea:FLOAT,P_T_C:FLOAT,P_C_T:FLOAT,P_CP_T:FLOAT,P_CHH_T:FLOAT
+```
+
+After loading completed successfully, the table was verified using:
+
+```bash
+bq show rsei_cell_reconstruction.crosswalk_2020
+```
+
+and
+
+```bash
+bq query --use_legacy_sql=false \
+'SELECT * FROM `canada-edj.rsei_cell_reconstruction.crosswalk_2020` LIMIT 5;'
+```
+
+The imported table contained:
+
+- **17,887,690 rows**
+- **9 columns**
+- approximately **1.40 GB**
+
+The schema matched the compiled CSV and contained the expected weighting variables used during later aggregation.
+
+---
+
+### Load the RSEI Cell-Level Microdata
+
+The decompressed RSEI microdata was imported from Cloud Storage into BigQuery.
+
+Command:
+
+```bash
+bq load \
+--source_format=CSV \
+rsei_cell_reconstruction.micro2021_2021 \
+gs://rsei-disaggregated/micro2021_2021/decompressed_v3/micro2021_2021.csv \
+GridCode:INTEGER,X:INTEGER,Y:INTEGER,ReleaseNumber:INTEGER,ChemicalNumber:INTEGER,FacilityNumber:INTEGER,Media:INTEGER,Conc:FLOAT,ToxConc:FLOAT,Score:FLOAT,CTConc:FLOAT,NCTConc:FLOAT,Pop:FLOAT
+```
+
+The resulting table was verified using:
+
+```bash
+bq show rsei_cell_reconstruction.micro2021_2021
+```
+
+and
+
+```bash
+bq query --use_legacy_sql=false \
+'SELECT * FROM `canada-edj.rsei_cell_reconstruction.micro2021_2021` LIMIT 5;'
+```
+
+The imported dataset contained:
+
+- **1,076,304,549 rows**
+- **13 columns**
+- approximately **112 GB**
+
+Successful loading confirmed that the decompressed dataset had been imported correctly into BigQuery.
+
+---
+
+## Step 7: Create the Rhode Island Crosswalk Subset
+
+To reduce the amount of data processed during development, the national crosswalk was filtered to include only Rhode Island block groups (FIPS code `44`).
+
+Command:
+
+```sql
+CREATE OR REPLACE TABLE
+`canada-edj.rsei_cell_reconstruction.ri_crosswalk_2020`
+AS
+SELECT *
+FROM `canada-edj.rsei_cell_reconstruction.crosswalk_2020`
+WHERE STARTS_WITH(ID, "44");
+```
+
+The resulting table was verified using:
+
+```bash
+bq show rsei_cell_reconstruction.ri_crosswalk_2020
+```
+
+and
+
+```bash
+bq query --use_legacy_sql=false \
+'SELECT * FROM `canada-edj.rsei_cell_reconstruction.ri_crosswalk_2020` LIMIT 5;'
+```
+
+The Rhode Island subset contained:
+
+- **11,499 rows**
+
+Restricting the workflow to Rhode Island significantly reduces computation time while allowing the aggregation methodology to be validated before scaling nationally.
+
+---
+
+## Step 8: Join the Crosswalk with Cell-Level RSEI Data
+
+The Rhode Island crosswalk was joined with the national RSEI microdata using the shared grid coordinates (`Grid`, `X`, and `Y`). This join associates every RSEI cell intersecting a Rhode Island block group with the corresponding spatial weighting variables required for later aggregation.
+
+Command:
+
+```sql
+CREATE OR REPLACE TABLE
+`canada-edj.rsei_cell_reconstruction.ri_microdata_joined`
+AS
+SELECT
+    c.ID AS block_group_geoid,
+    c.Grid,
+    c.X,
+    c.Y,
+    c.IntArea,
+    c.P_T_C,
+    c.P_C_T,
+    c.P_CP_T,
+    c.P_CHH_T,
+    m.ReleaseNumber,
+    m.ChemicalNumber,
+    m.FacilityNumber,
+    m.Media,
+    m.Conc,
+    m.ToxConc,
+    m.Score,
+    m.CTConc,
+    m.NCTConc,
+    m.Pop
+FROM `canada-edj.rsei_cell_reconstruction.ri_crosswalk_2020` c
+JOIN `canada-edj.rsei_cell_reconstruction.micro2021_2021` m
+ON c.Grid = m.GridCode
+AND c.X = m.X
+AND c.Y = m.Y;
+```
+
+The joined table was verified using:
+
+```bash
+bq show rsei_cell_reconstruction.ri_microdata_joined
+```
+
+and
+
+```bash
+bq query --use_legacy_sql=false \
+'SELECT * FROM `canada-edj.rsei_cell_reconstruction.ri_microdata_joined` LIMIT 5;'
+```
+
+The resulting table contained:
+
+- **3,588,970 rows**
+- **19 columns**
+
+This table represents the working dataset used for reconstruction. Each row corresponds to a single RSEI grid cell intersecting a Rhode Island Census block group and includes both the cell-level toxicity metrics and the crosswalk weighting variables needed for block-group aggregation.
