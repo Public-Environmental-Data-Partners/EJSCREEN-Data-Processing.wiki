@@ -800,3 +800,111 @@ The second formulation reproduced the published EJAM Toxic Releases values almos
 These validation results demonstrate that the published block-group RSEI Toxic Releases indicator is effectively reconstructed using the `P_T_C` weighting variable alone.
 
 With the reconstruction methodology validated for Rhode Island, the workflow is now ready to be scaled to all U.S. states using the same BigQuery pipeline.
+
+---
+
+## Step 12: National Reconstruction
+
+Following successful validation of the Rhode Island reconstruction workflow, the same methodology was applied nationally using the full 2021 RSEI microdata and the compiled 2020 Census block-group crosswalk.
+
+Rather than processing one state at a time, the reconstruction was performed directly in BigQuery by joining the national crosswalk table with the national RSEI microdata table and aggregating toxicity values for every Census block group in the United States and U.S. territories.
+
+The validated reconstruction formula was:
+
+```text
+TOXCONC × P_T_C
+```
+
+The national reconstruction was performed using the following BigQuery query:
+
+```sql
+CREATE OR REPLACE TABLE
+`canada-edj.rsei_cell_reconstruction.national_blockgroup_toxicity`
+AS
+SELECT
+    c.ID AS block_group_geoid,
+    SUBSTR(c.ID, 1, 2) AS state_fips,
+    SUM(m.ToxConc * c.P_T_C) AS reconstructed_toxconc
+FROM `canada-edj.rsei_cell_reconstruction.crosswalk_2020` c
+JOIN `canada-edj.rsei_cell_reconstruction.micro2021_2021` m
+ON c.Grid = m.GridCode
+AND c.X = m.X
+AND c.Y = m.Y
+GROUP BY
+    block_group_geoid,
+    state_fips;
+```
+
+Prior to executing the query, a BigQuery dry run was performed to estimate the amount of data processed:
+
+```bash
+bq query --use_legacy_sql=false --dry_run
+```
+
+The dry run estimated approximately:
+
+```text
+35.3 GB
+```
+
+of data would be processed.
+
+The production query completed successfully and created the table:
+
+```text
+rsei_cell_reconstruction.national_blockgroup_toxicity
+```
+
+The resulting table contained:
+
+- **240,789 Census block groups**
+- All U.S. states
+- U.S. territories (American Samoa, Guam, Northern Mariana Islands, Puerto Rico, and the U.S. Virgin Islands)
+
+To verify the output, summary statistics were computed for every state:
+
+```sql
+SELECT
+    state_fips,
+    COUNT(*) AS blockgroups,
+    MIN(reconstructed_toxconc) AS min_toxconc,
+    AVG(reconstructed_toxconc) AS mean_toxconc,
+    MAX(reconstructed_toxconc) AS max_toxconc
+FROM `canada-edj.rsei_cell_reconstruction.national_blockgroup_toxicity`
+GROUP BY state_fips
+ORDER BY state_fips;
+```
+
+These summary statistics confirmed that reconstructed toxicity values were successfully generated for every state and territory included in the national crosswalk.
+
+### Export National Results
+
+The final reconstructed national dataset was exported from BigQuery to Google Cloud Storage using:
+
+```bash
+bq extract \
+--destination_format=CSV \
+canada-edj:rsei_cell_reconstruction.national_blockgroup_toxicity \
+gs://rsei-disaggregated/temp/national_blockgroup_toxicity.csv
+```
+
+The exported file was downloaded locally using:
+
+```bash
+gcloud storage cp \
+gs://rsei-disaggregated/temp/national_blockgroup_toxicity.csv \
+toxic_releases_air/gcloud_workflow/
+```
+
+Final output:
+
+```text
+scripts/toxic_releases_air/gcloud_workflow/national_blockgroup_toxicity.csv
+```
+
+Output characteristics:
+
+- File size: **8.0 MB**
+- Records: **240,789 Census block groups**
+
+The successful completion of the national reconstruction demonstrates that the validated BigQuery workflow can reproduce the RSEI Toxic Releases indicator directly from the underlying 2021 RSEI cell-level microdata using the compiled 2020 Census block-group crosswalk. This workflow provides a reproducible, scalable method for generating updated Toxic Releases indicators compatible with the current 2020 Census geography.
