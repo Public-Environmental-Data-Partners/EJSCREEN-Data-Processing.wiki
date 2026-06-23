@@ -24,7 +24,7 @@ To investigate this discrepancy, the workflow reconstructs the indicator directl
 3. Load the decompressed microdata into BigQuery.
 4. Compile and load the cell-to-block-group crosswalk into BigQuery.
 5. Join the crosswalk with the cell-level RSEI data.
-6. Aggregate weighted `TOXCONC` values to 2020 Census block groups.
+6. Evaluate candidate aggregation methods and reconstruct weighted `TOXCONC` values at the 2020 Census block-group level.
 7. Validate Rhode Island results against EJAM / EJSCREEN.
 8. Expand the workflow nationally once validated.
 
@@ -594,11 +594,13 @@ This table represents the working dataset used for reconstruction. Each row corr
 
 ---
 
-## Step 9: Calculate Weighted Toxicity Contributions
+## Step 9: Evaluate Candidate Weighting Formulations
 
-After joining the Rhode Island crosswalk with the national RSEI microdata, the next step was to compute each grid cell's contribution to the toxicity of every intersecting Census block group.
+After joining the Rhode Island crosswalk with the national RSEI microdata, the next step was to determine how each RSEI grid cell contributes to the toxicity value of every intersecting Census block group.
 
-For each cell–block group intersection, the weighted toxicity contribution was calculated as:
+### Candidate Formulation 1
+
+The project workflow initially proposed calculating each cell's weighted contribution as:
 
 ```text
 TOXCONC × P_C_T × P_T_C
@@ -610,9 +612,7 @@ where:
 - `P_C_T` is the proportion of the grid cell contained within the Census block group.
 - `P_T_C` is the proportion of the Census block group covered by the grid cell.
 
-This follows the reconstruction methodology described in the project workflow by first allocating each cell's toxicity according to the fraction of the cell contained within the block group and then weighting that contribution according to the fraction of the block group's area represented by the cell.
-
-The weighted contributions were calculated in BigQuery using:
+This formulation was implemented in BigQuery using:
 
 ```sql
 CREATE OR REPLACE TABLE
@@ -655,17 +655,33 @@ The weighted toxicity table contained:
 A quality assurance check confirmed that the majority of intersections produced non-zero weighted toxicity values.
 
 ```text
-Total joined rows:     3,588,970
+Total joined rows:      3,588,970
 Positive weighted rows: 3,502,775
 ```
 
-The remaining rows correspond to cells with zero toxicity values or negligible spatial overlap.
+Although this implementation followed the original workflow description, subsequent validation against the published EJAM Toxic Releases values showed only moderate agreement, indicating that this weighting formulation did not reproduce the published RSEI indicator.
+
+### Candidate Formulation 2
+
+An alternative weighting formulation was then evaluated using only the proportion of each Census block group covered by an RSEI grid cell:
+
+```text
+TOXCONC × P_T_C
+```
+
+This alternative formulation was found to reproduce the published RSEI Toxic Releases values almost exactly and was therefore adopted for all subsequent aggregation steps.
 
 ---
 
 ## Step 10: Aggregate Weighted Toxicity by Census Block Group
 
-The weighted toxicity contributions were aggregated to the Census block group level by summing the weighted contributions from every intersecting RSEI grid cell.
+Following evaluation of the candidate weighting formulations, the block-group toxicity values were reconstructed using the validated aggregation method:
+
+```text
+TOXCONC × P_T_C
+```
+
+The weighted toxicity contributions were summed across all RSEI grid cells intersecting each Census block group.
 
 The aggregation was performed using:
 
@@ -675,8 +691,8 @@ CREATE OR REPLACE TABLE
 AS
 SELECT
     block_group_geoid,
-    SUM(weighted_toxconc) AS reconstructed_toxconc
-FROM `canada-edj.rsei_cell_reconstruction.ri_weighted_toxicity`
+    SUM(ToxConc * P_T_C) AS reconstructed_toxconc
+FROM `canada-edj.rsei_cell_reconstruction.ri_microdata_joined`
 GROUP BY block_group_geoid;
 ```
 
@@ -712,6 +728,75 @@ Summary statistics were computed to verify that the reconstructed values were re
 
 The reconstructed toxicity values exhibited the expected right-skewed distribution, with a relatively small number of block groups containing substantially higher toxicity concentrations than the statewide median.
 
+The reconstructed Rhode Island results were then exported from BigQuery as a CSV for validation against the published EJAM Toxic Releases indicator.
+
 ---
 
-## Step 11: Validation
+## Step 11: Validation Against EJAM
+
+The reconstructed Rhode Island Toxic Releases values were exported from BigQuery and compared against the published EJAM Toxic Releases indicator using the repository validation utilities.
+
+The reconstructed values were exported from BigQuery using:
+
+```bash
+bq extract \
+--destination_format=CSV \
+canada-edj:rsei_cell_reconstruction.ri_blockgroup_toxicity \
+gs://rsei-disaggregated/temp/ri_blockgroup_toxicity.csv
+```
+
+The exported file was downloaded locally and compared against:
+
+```text
+output/RI/ejam_rsei_subset.csv
+```
+
+using:
+
+```text
+utilities/validation/compareScores2Ejam.py
+```
+
+### Candidate Formulation 1
+
+The first reconstruction used:
+
+```text
+TOXCONC × P_C_T × P_T_C
+```
+
+Validation results:
+
+| Metric | Value |
+|--------|-------:|
+| Matched block groups | 792 |
+| Pearson correlation | 0.664 |
+| Mean Absolute Error | 670.872 |
+| Median Absolute Error | 622.928 |
+| RMSE | 873.908 |
+
+Although this implementation followed the original workflow description, it did not successfully reproduce the published RSEI Toxic Releases values.
+
+### Candidate Formulation 2
+
+A second reconstruction was performed using:
+
+```text
+TOXCONC × P_T_C
+```
+
+Validation results:
+
+| Metric | Value |
+|--------|-------:|
+| Matched block groups | 792 |
+| Pearson correlation | 1.000 |
+| Mean Absolute Error | 0.0158 |
+| Median Absolute Error | 0.0052 |
+| RMSE | 0.0422 |
+
+The second formulation reproduced the published EJAM Toxic Releases values almost exactly. The remaining differences were attributable only to floating-point precision.
+
+These validation results demonstrate that the published block-group RSEI Toxic Releases indicator is effectively reconstructed using the `P_T_C` weighting variable alone.
+
+With the reconstruction methodology validated for Rhode Island, the workflow is now ready to be scaled to all U.S. states using the same BigQuery pipeline.
