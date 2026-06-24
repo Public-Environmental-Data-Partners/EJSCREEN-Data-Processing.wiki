@@ -908,3 +908,88 @@ Output characteristics:
 - Records: **240,789 Census block groups**
 
 The successful completion of the national reconstruction demonstrates that the validated BigQuery workflow can reproduce the RSEI Toxic Releases indicator directly from the underlying 2021 RSEI cell-level microdata using the compiled 2020 Census block-group crosswalk. This workflow provides a reproducible, scalable method for generating updated Toxic Releases indicators compatible with the current 2020 Census geography.
+
+## Step 13: National Quality Assurance
+
+Following completion of the national reconstruction, several quality assurance checks were performed to verify the integrity of the resulting dataset before integration into the Toxic Releases workflow.
+
+### Dataset Integrity
+
+The reconstructed national table was checked for missing, duplicate, and invalid values.
+
+```sql
+SELECT
+    COUNT(*) AS total_blockgroups,
+    COUNTIF(reconstructed_toxconc IS NULL) AS null_scores,
+    COUNTIF(reconstructed_toxconc < 0) AS negative_scores,
+    COUNTIF(reconstructed_toxconc = 0) AS zero_scores
+FROM `canada-edj.rsei_cell_reconstruction.national_blockgroup_toxicity`;
+```
+
+Results:
+
+| Metric | Value |
+|--------|------:|
+| Total block groups | 240,789 |
+| NULL scores | 0 |
+| Negative scores | 0 |
+| Zero scores | 78 |
+
+No missing or invalid toxicity values were identified.
+
+---
+
+### Geographic Coverage
+
+The reconstructed dataset contains results for all jurisdictions represented within the 2020 Census crosswalk.
+
+```sql
+SELECT COUNT(DISTINCT state_fips)
+```
+
+Results:
+
+| Jurisdictions | Value |
+|--------------|------:|
+| States and territories | 56 |
+
+---
+
+### Duplicate GEOID Check
+
+To verify that exactly one toxicity value was produced for every Census block group, the total number of rows was compared against the number of unique block-group GEOIDs.
+
+Results:
+
+| Metric | Value |
+|--------|------:|
+| Total rows | 240,789 |
+| Unique GEOIDs | 240,789 |
+
+This confirms that every Census block group appears exactly once in the final dataset.
+
+---
+
+### Distribution Check
+
+Summary statistics were computed to verify that the reconstructed toxicity values exhibited the expected national distribution.
+
+| Statistic | Value |
+|-----------|------:|
+| Minimum | 0.0 |
+| First Quartile | 114.59 |
+| Median | 611.74 |
+| Mean | 4634.83 |
+| Maximum | 4,511,716.96 |
+
+The reconstructed values exhibit the expected right-skewed distribution characteristic of environmental toxicity indicators, with a relatively small number of highly industrialized block groups contributing the largest toxicity values.
+
+---
+
+### Rhode Island Verification
+
+As a final validation step, the Rhode Island subset was extracted from the national reconstruction and compared against the independently validated Rhode Island workflow.
+
+The reconstructed Rhode Island summary statistics matched the standalone reconstruction, confirming that the national workflow reproduced the validated state-level results without modification.
+
+These quality assurance checks indicate that the national reconstruction completed successfully and produced a complete, internally consistent dataset suitable for downstream integration into the EJSCREEN Toxic Releases pipeline.
