@@ -1,8 +1,8 @@
-# Toxic Releases to Air Pipeline Development Notes
+# Toxic Releases to Air Pipeline (Local Development)
 
-This page documents the ongoing development of a local pipeline for the Toxic Releases to Air indicator using the `indicators` branch.
+This page documents the development of the initial local implementation of the Toxic Releases to Air indicator. During validation, differences between the RSEI source geography and the 2020 Census geography used by EJSCREEN were identified. These findings ultimately motivated the development of a new Google Cloud/BigQuery reconstruction workflow, which successfully reproduces the EJSCREEN Toxic Releases indicator using the underlying RSEI cell-level microdata and 2020 Census block groups. Although the local pipeline successfully reproduced the published RSEI values for matched block groups, validation ultimately showed that the source-aggregated dataset was incompatible with the 2020 Census geography used by EJSCREEN. This page documents that investigation and the reasoning that led to the cloud-based reconstruction workflow.
 
-The initial goal is to reproduce the 2021 EJSCREEN Toxic Releases to Air dataset and later support updating the workflow to newer releases (e.g., 2023).
+The initial goal was to reproduce the 2021 EJSCREEN Toxic Releases to Air dataset and later support updating the workflow to newer releases (e.g., 2023).
 
 The workflow is expected to follow a similar structure to the PM2.5 pipeline:
 
@@ -125,9 +125,9 @@ toxic_releases_air/pipeline/output/indicators/combined_toxic_releases_air_score.
 
 ---
 
-# Current Development Status
+# Development History
 
-## Progress Update: Initial Data Ingestion and Preprocessing
+## Initial Data Ingestion and Preprocessing
 
 ### Source Dataset Validation
 
@@ -191,7 +191,7 @@ Saved 220334 rows to:
 toxic_releases_air/pipeline/preprocessed/2021_toxic_releases_air.csv
 ```
 
-## Progress Update: Indicator Development
+## Indicator Development
 
 ### Rhode Island Test
 
@@ -221,16 +221,7 @@ block_group_geoid,toxic_releases_air
 440090509011,1023.9500122
 ```
 
-### Current Status
-
-The following components are now functioning:
-
-- Source dataset ingestion completed
-- Data preprocessing completed
-- Rhode Island indicator generation completed
-- State-level output creation implemented
-
-## Progress Update: National Execution
+## National Execution
 
 ### National Run
 
@@ -307,7 +298,7 @@ Final output:
 
 This matches the number of records in the preprocessed dataset, confirming that Puerto Rico is now included in the national output.
 
-## Progress Update: Concatenation
+## Concatenation
 
 ### National Concatenation
 
@@ -360,7 +351,7 @@ block_group_geoid,toxic_releases_air
 500019610002,72.4228973
 ```
 
-## Progress Update: Validation
+## Validation
 
 ### EJAM Validation Investigation
 
@@ -481,7 +472,7 @@ Similar patterns were observed for several additional unmatched block groups.
 
 These findings suggest that the unmatched records may not be the result of errors in the Toxic Releases to Air calculations. Instead, the evidence points toward possible differences in Census geography vintages, block-group definitions, or GEOID coding conventions between the RSEI source dataset and the EJAM reference dataset.
 
-At present, the exact source of these discrepancies remains unresolved. Additional validation using other states is planned to determine whether similar patterns occur elsewhere.
+The exact source of these discrepancies remains unresolved. Additional validation using other states is planned to determine whether similar patterns occur elsewhere.
 
 ### Additional Validation: Pennsylvania
 
@@ -603,7 +594,7 @@ Rows:
 220,334
 ```
 
-## Current Assessment
+## Final Assessment
 
 The Toxic Releases to Air pipeline is functioning end-to-end and is capable of:
 
@@ -616,4 +607,16 @@ Source Data
 → Validation
 ```
 
-Remaining investigation focuses on understanding the source of unmatched GEOIDs observed during validation. Initial evidence from Rhode Island and Pennsylvania suggests that the discrepancies may be related to differences between RSEI source geographies and TIGER 2020/EJAM geographies rather than errors in the Toxic Releases to Air calculations.
+## Final Outcome
+
+During development, validation identified systematic GEOID mismatches between the RSEI aggregated block-group dataset and the 2020 Census geography used by EJSCREEN. Investigation demonstrated that these discrepancies originated from the source RSEI aggregated dataset rather than from the pipeline implementation.
+
+Rather than attempting to reconcile incompatible block-group geographies, development shifted toward reconstructing the Toxic Releases indicator directly from the underlying RSEI cell-level microdata using Google Cloud Storage, BigQuery, and the official 2020 Census block-group crosswalk.
+
+The reconstructed workflow successfully reproduced the Rhode Island EJAM values with essentially exact agreement before being scaled nationally to all U.S. states and territories.
+
+This page documents the investigation and validation process that ultimately led to the cloud-based reconstruction workflow.
+
+The finalized implementation is documented here:
+
+**[[RSEI Cell-Level Toxic Releases Reconstruction Workflow (Google Cloud)]]**
