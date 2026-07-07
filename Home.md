@@ -21,7 +21,7 @@ Step-by-step guides for running and validating existing indicator workflows loca
 Documentation covering the investigation, development, and final reconstruction of the Toxic Releases to Air indicator.
 
 - [[Toxic Releases to Air Pipeline (Local Development)]]
-- [[RSEI Cell-Level Toxic Releases Reconstruction Workflow (Google Cloud)]]
+- [[RSEI Cell‐Level Toxic Releases Reconstruction Workflow (Google Cloud)]]
 
 ---
 
