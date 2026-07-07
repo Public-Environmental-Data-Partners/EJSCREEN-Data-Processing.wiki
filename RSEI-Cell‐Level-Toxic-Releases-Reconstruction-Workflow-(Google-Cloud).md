@@ -1,6 +1,8 @@
-# RSEI Cell-Level Toxic Releases Reconstruction Workflow
+# RSEI Cell-Level Toxic Releases Reconstruction Workflow (Google Cloud)
 
 This page documents the development of a Google Cloud / BigQuery workflow for reconstructing the Toxic Releases to Air indicator from cell-level RSEI microdata.
+
+This workflow was developed after the initial local Toxic Releases pipeline revealed systematic GEOID mismatches between the published RSEI aggregated block-group dataset and the 2020 Census geography used by EJSCREEN. Rather than attempting to reconcile incompatible geographies, this workflow reconstructs the indicator directly from the underlying RSEI cell-level microdata.
 
 ---
 
@@ -14,6 +16,10 @@ The existing block-group RSEI datasets present two different issues:
 - `2022_2021` RSEI largely resolves the GEOID mismatch by using 2020 Census block groups, but the resulting values do not agree well with EJAM.
 
 To investigate this discrepancy, the workflow reconstructs the indicator directly from the underlying RSEI cell-level data using Google Cloud Storage, BigQuery, and a compiled cell-to-block-group crosswalk.
+
+Related documentation:
+
+- **[[Toxic Releases to Air Pipeline (Local Development)]]** – documents the investigation that identified the source geography issue and motivated this reconstruction workflow.
 
 ---
 
@@ -993,3 +999,26 @@ As a final validation step, the Rhode Island subset was extracted from the natio
 The reconstructed Rhode Island summary statistics matched the standalone reconstruction, confirming that the national workflow reproduced the validated state-level results without modification.
 
 These quality assurance checks indicate that the national reconstruction completed successfully and produced a complete, internally consistent dataset suitable for downstream integration into the EJSCREEN Toxic Releases pipeline.
+
+---
+
+## Relationship to Local Pipeline
+
+The initial Toxic Releases local pipeline remains documented as part of the project's development history. That workflow successfully reproduced the published RSEI aggregated dataset and ultimately demonstrated that the remaining discrepancies originated from the source geography rather than the pipeline implementation.
+
+The Google Cloud reconstruction workflow builds directly on those findings by reconstructing the indicator from the underlying RSEI cell-level microdata using the official 2020 Census block-group crosswalk. This approach eliminates the GEOID inconsistencies present in the published aggregated datasets while maintaining compatibility with the current EJSCREEN geography.
+
+---
+
+# Final Outcome
+
+The Google Cloud reconstruction workflow reproduces the EJSCREEN Toxic Releases to Air indicator directly from the 2021 RSEI cell-level microdata using the official 2020 Census block-group crosswalk.
+
+The workflow:
+
+- reproduces the Rhode Island EJAM values with essentially exact agreement,
+- scales efficiently to all 240,789 Census block groups across 56 U.S. jurisdictions,
+- resolves the GEOID inconsistencies present in the published aggregated RSEI datasets, and
+- provides a reproducible foundation for future updates using newer RSEI releases.
+
+All commands, SQL queries, intermediate tables, validation procedures, and quality assurance checks are documented within this page so the reconstruction can be reproduced or extended in future RSEI updates.
