@@ -6,7 +6,7 @@
 ---
 
 ### Local Indicator Pipelines
-Step-by-step instructions for running existing local workflows.
+Step-by-step instructions for running and validating local EJSCREEN indicator workflows.
 
 - [O3 Straw Pipeline Local Workflow](O3-Straw-Pipeline-Local-Workflow)
 - [PM2.5 Straw Pipeline Local Workflow](PM2.5-Straw-Pipeline-Local-Workflow)
@@ -14,14 +14,8 @@ Step-by-step instructions for running existing local workflows.
 
 ---
 
-### Indicator Development
-Documentation for indicators currently under development.
+### Toxic Releases Indicator
+Documentation covering both the development history and the finalized reconstruction workflow for the Toxic Releases to Air indicator.
 
-- [Toxic Releases to Air Pipeline Development Notes](Toxic-Releases-to-Air-Pipeline-Development-Notes)
-
----
-
-### Cloud & BigQuery Workflows
-Cloud-based workflows for large-scale processing and indicator reconstruction.
-
-- [RSEI Cell-Level Toxic Releases Reconstruction Workflow](RSEI-Cell-Level-Toxic-Releases-Reconstruction-Workflow)
+- [Toxic Releases to Air Pipeline (Local Development)](Toxic-Releases-to-Air-Pipeline-Development-Notes)
+- [RSEI Cell-Level Toxic Releases Reconstruction Workflow (Google Cloud)](RSEI-Cell-Level-Toxic-Releases-Reconstruction-Workflow)
