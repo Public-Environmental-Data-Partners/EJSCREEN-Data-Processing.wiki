@@ -2,28 +2,29 @@
 
 Welcome to the PEDP EJSCREEN documentation.
 
+This wiki contains documentation for local indicator pipelines, cloud-based reconstruction workflows, and development notes supporting the redevelopment of EPA EJSCREEN indicators.
+
 ---
 
 ## Local EJSCREEN Indicator Pipelines
 
-Step-by-step guides for running existing indicator workflows locally.
+Step-by-step guides for running and validating existing indicator workflows locally.
 
-- O3 Straw Pipeline Local Workflow
-- PM2.5 Straw Pipeline Local Workflow
-- Superfund Straw Pipeline Local Workflow
-
----
-
-## Indicator Development
-
-Documentation for indicators currently under development.
-
-- Toxic Releases to Air Pipeline Development Notes
+- [[O3 Straw Pipeline Local Workflow]]
+- [[PM2.5 Straw Pipeline Local Workflow]]
+- [[Superfund Straw Pipeline Local Workflow]]
 
 ---
 
-## Cloud & BigQuery Workflows
+## Toxic Releases Indicator
 
-Cloud-based processing and national reconstruction workflows.
+Documentation covering the investigation, development, and final reconstruction of the Toxic Releases to Air indicator.
 
-- RSEI Cell-Level Toxic Releases Reconstruction Workflow
+- [[Toxic Releases to Air Pipeline (Local Development)]]
+- [[RSEI Cell-Level Toxic Releases Reconstruction Workflow (Google Cloud)]]
+
+---
+
+## Navigation
+
+For an organized index of all wiki pages, visit the [[Navigation]] page.
