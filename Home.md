@@ -29,7 +29,7 @@ Documentation for indicators currently under investigation, prototype workflows,
 
 Cloud-based workflows supporting large-scale indicator reconstruction and processing.
 
-- [[RSEI Cell-Level Toxic Releases Reconstruction Workflow (Google Cloud)]]
+- [[RSEI Cell‐Level Toxic Releases Reconstruction Workflow (Google Cloud)]]
 
 ---
 
