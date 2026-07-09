@@ -21,7 +21,7 @@ Step-by-step guides for running, validating, and executing completed indicator w
 Documentation for indicators currently under investigation, prototype workflows, and implementation notes.
 
 - [[Toxic Releases to Air Pipeline (Local Development)]]
-- [[Wastewater Discharge Indicator Development Notes]]
+- [[Wastewater Discharge Proximity Workflow (Development)]]
 
 ---
 
