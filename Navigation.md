@@ -18,7 +18,7 @@ Step-by-step instructions for running, validating, and executing completed EJSCR
 Documentation for indicators currently under development, prototype workflows, and implementation investigations.
 
 - [Toxic Releases to Air Pipeline (Local Development)](Toxic-Releases-to-Air-Pipeline-Development-Notes)
-- [Wastewater Discharge Indicator Development Notes](Wastewater-Discharge-Indicator-Development-Notes)
+- [Wastewater Discharge Proximity Workflow (Development)](Wastewater-Discharge-Proximity-Workflow-(Development))
 
 ---
 
