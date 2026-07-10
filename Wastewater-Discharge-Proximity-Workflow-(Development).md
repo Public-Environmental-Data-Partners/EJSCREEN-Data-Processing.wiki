@@ -128,7 +128,7 @@ However, no standalone Water Geographic Microdata datasets or NHD flowline resul
 
 ## Investigation 3: RSEI Queries Package
 
-Because EPA documentation repeatedly references Water Geographic Microdata, the RSEI Queries package was investigated.
+Because the EPA documentation continued to reference Water Geographic Microdata, the RSEI Queries package was investigated to determine whether the missing wastewater flowline information was embedded within the Microsoft Access databases.
 
 The package contains four Microsoft Access databases:
 
@@ -139,29 +139,36 @@ rsei_data2_v2312.accdb
 rsei_data3_v2312.accdb
 ```
 
-These databases were inspected using `mdbtools`.
+Initial inspection was performed using `mdbtools` on macOS to examine table schemas and exported data. The databases were subsequently opened in Microsoft Access on Windows to inspect the saved SQL queries directly.
+
+---
+
+## Database Structure
 
 ### rsei_queries_v2312.accdb
 
-This database contains saved Microsoft Access queries but no user data tables.
+This database contains only saved Microsoft Access queries and no data tables.
 
-Example query names include:
+Example queries include:
 
 ```
 qryResultsByFacilityYearAndMedia
+qryResultsByFacilityYearAndChemical
 qryResultsByChemicalYearAndMedia
+qryResultsByIndustryYearAndMedia
+qryResultsByStateYearMediaAndChemical
 qryResultsByYearAndMedia
 qryTrendAnnual13
 qryTrendStateAndMedia13
 ```
 
-The SQL definitions of these queries are currently being investigated.
+These queries generate summary reports at different aggregation levels (facility, chemical, industry, state, region, and year).
 
 ---
 
 ### rsei_data1_v2312.accdb
 
-Contains lookup and reference tables:
+Contains lookup and facility information including:
 
 ```
 Category
@@ -174,30 +181,20 @@ PFAS
 Names
 ```
 
-Inspection of the Facility table identified several water-related fields:
+Inspection of the **Facility** and **Offsite** tables revealed several fields related to wastewater routing, including:
 
 ```
 FinalCOMID
 FinalReach
-ReachSource
-DistanceToReach
 WaterReleases
-```
 
-These fields associate facilities with National Hydrography Dataset (NHD) flowlines.
-
-Inspection of the Offsite table identified additional wastewater-routing fields:
-
-```
-AssignedCOMID
 NearCOMID
-AssignedReach
+AssignedCOMID
 NearReach
-DistanceToReach
-WaterReleases
+AssignedReach
 ```
 
-These fields associate off-site wastewater treatment facilities with NHD flowlines.
+These fields indicate that facilities and off-site wastewater destinations have already been associated with National Hydrography Dataset (NHD) flowlines.
 
 ---
 
@@ -209,17 +206,19 @@ Contains a single table:
 Elements
 ```
 
-The Elements table links directly to Releases through `ReleaseNumber` and stores toxicity-related metrics including:
+This table stores the precomputed RSEI outputs associated with each release, including:
 
 ```
+PoundsPT
 Hazard
+HazardC
+HazardNC
 Score
-Population
 CScore
 NCScore
 ```
 
-These values represent toxicity-weighted information associated with each reported release.
+These values represent toxicity-weighted release quantities and RSEI scores that have already been calculated by the RSEI model.
 
 ---
 
@@ -232,132 +231,106 @@ Releases
 Submissions
 ```
 
-The Releases table includes:
+The **Releases** table includes wastewater-related fields such as:
 
 ```
-ReleaseNumber
-SubmissionNumber
 Media
 OffsiteNumber
 WaterSequenceNum
+ReleaseNumber
 ```
 
-The Submissions table links releases back to reporting facilities and chemicals.
-
-Inspection of the Media lookup table confirmed the presence of multiple water-related release pathways, including:
-
-- Direct Water Releases
-- POTW Transfers
-- Off-site Wastewater Treatment
-- Wastewater Treatment (excluding POTWs)
+These fields provide identifiers linking releases to wastewater pathways but do not contain modeled flowline concentrations.
 
 ---
 
-# Database Relationships
+## Investigation of Saved Access Queries
 
-Inspection of the Access databases established the following relational structure:
+Each query contained within `rsei_queries_v2312.accdb` was opened and reviewed in Microsoft Access.
+
+Although the queries summarize RSEI results at different geographic and reporting levels, they all operate on the same relational database structure by joining combinations of:
 
 ```
-Submissions
-      │
-      ├── FacilityNumber
-      ▼
 Facility
-      │
-      ├── FinalCOMID
-      └── FinalReach
-
 Submissions
-      │
-      ▼
 Releases
-      │
-      ├── ReleaseNumber
-      ├── Media
-      ├── OffsiteNumber
-      └── WaterSequenceNum
-              │
-              ▼
 Elements
-
-Releases
-      │
-      ▼
-Offsite
-      │
-      ├── AssignedCOMID
-      └── NearCOMID
+Chemical
+Media
+NAICSCode
 ```
 
-These relationships demonstrate that the released Access databases contain substantially more information than the Public Release Data package.
+Typical calculations consist only of aggregating values already present within the **Elements** table:
+
+```
+SUM(PoundsPT)
+
+SUM(Hazard)
+
+SUM(HazardC)
+
+SUM(HazardNC)
+
+SUM(Score)
+
+SUM(CScore)
+
+SUM(NCScore)
+```
+
+No query performs any spatial processing, hydrologic routing, inverse-distance calculations, or toxicity modeling.
+
+Furthermore, none of the queries reference wastewater routing fields such as:
+
+```
+FinalCOMID
+NearCOMID
+AssignedCOMID
+FinalReach
+AssignedReach
+WaterSequenceNum
+ReachCode
+```
+
+or any Water Geographic Microdata tables.
+
+Instead, the queries simply summarize results that have already been produced by earlier stages of the RSEI modeling process.
 
 ---
 
-# Example Investigation
+## Interpretation
 
-To verify the relationships between tables, several wastewater releases were manually traced.
+The investigation demonstrates that the Microsoft Access databases distributed with the RSEI Queries package are intended for reporting and data exploration rather than reproducing the underlying wastewater modeling workflow.
 
-For an on-site direct water release:
-
-```
-ReleaseNumber = 243123
-Media = Direct Water
-```
-
-The following relationships were confirmed:
+The presence of fields such as:
 
 ```
-Release
-    ↓
-Submission
-    ↓
-Facility
-    ↓
-FinalCOMID = 20357248
+FinalCOMID
+AssignedCOMID
+NearCOMID
+WaterSequenceNum
 ```
 
-For an off-site wastewater treatment release:
+indicates that wastewater releases have already been linked to National Hydrography Dataset (NHD) flowlines prior to distribution.
 
-```
-ReleaseNumber = 243133
-Media = 762
-```
+However, the actual flowline-level modeling results referenced throughout the EPA documentation—including the Water Geographic Microdata datasets (`NHDMicroResults_Onsite` and `NHDMicroResults_Offsite`)—are not present within the distributed databases.
 
-The following relationships were confirmed:
-
-```
-Release
-    ↓
-Offsite Facility
-    ↓
-NearCOMID = 3398626
-WaterSequenceNum = 224551
-```
-
-These investigations demonstrate that the published Access databases preserve the linkage between wastewater releases and NHD flowlines through COMID identifiers.
+The saved Access queries therefore operate exclusively on previously computed outputs and provide no information regarding how the Water Geographic Microdata were originally generated.
 
 ---
 
 # Current Findings
 
-The investigation established that the RSEI Queries databases contain substantially more information than the Public Release Data package.
+The investigation now establishes the following:
 
-Specifically, they include:
+- The public RSEI relational databases contain facility, release, chemical, and toxicity information required to summarize wastewater releases.
+- The databases include identifiers linking facilities and off-site wastewater destinations to NHD flowlines (e.g., `FinalCOMID`, `AssignedCOMID`, and `NearCOMID`).
+- The Releases table contains `WaterSequenceNum`, indicating that wastewater releases were assigned unique identifiers during the RSEI modeling process.
+- The Elements table stores toxicity-weighted quantities and RSEI scores that have already been calculated.
+- None of the distributed Microsoft Access queries perform wastewater transport modeling or generate toxicity-weighted concentrations.
+- The Water Geographic Microdata described in the EPA documentation are not contained within the publicly distributed RSEI Queries package.
 
-- facility-level COMID assignments;
-- off-site wastewater facility COMID assignments;
-- wastewater release classifications;
-- release-level identifiers;
-- toxicity-weighted release information; and
-- relational links between facilities, releases, chemicals, and wastewater routing information.
-
-The investigation also demonstrated that wastewater releases can be traced from reported TRI releases through facilities and off-site wastewater treatment locations to associated NHD COMIDs.
-
-However, despite extensive inspection, the databases do not appear to contain the downstream Water Geographic Microdata tables described in the EPA documentation (e.g., `NHDMicroResults_Onsite` or `NHDMicroResults_Offsite`).
-
-The current working hypothesis is that EPA's published Access queries dynamically reconstruct these downstream flowline results from the relational databases rather than storing them directly within the released datasets.
-
-Accordingly, the next phase of development focuses on reverse engineering the SQL definitions of the Access queries to determine how EPA generates wastewater proximity results.
+Taken together, these findings strongly suggest that the Water Geographic Microdata are generated during an earlier internal stage of the RSEI modeling workflow and subsequently used to populate the relational databases distributed through the RSEI Queries package. Consequently, the principal remaining challenge in reproducing the EJScreen Wastewater Discharge indicator is identifying the original Water Geographic Microdata (or an equivalent reproducible source) that links wastewater releases to modeled NHD flowline concentrations.
 
 ---
 
