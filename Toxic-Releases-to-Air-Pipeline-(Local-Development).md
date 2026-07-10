@@ -619,4 +619,4 @@ This page documents the investigation and validation process that ultimately led
 
 The finalized implementation is documented here:
 
-**[[RSEI Cell-Level Toxic Releases Reconstruction Workflow (Google Cloud)]]**
+**[[RSEI Cell‐Level Toxic Releases Reconstruction Workflow (Google Cloud)]]**
