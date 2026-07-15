@@ -329,6 +329,7 @@ The investigation now establishes the following:
 - The Elements table stores toxicity-weighted quantities and RSEI scores that have already been calculated.
 - None of the distributed Microsoft Access queries perform wastewater transport modeling or generate toxicity-weighted concentrations.
 - The Water Geographic Microdata described in the EPA documentation are not contained within the publicly distributed RSEI Queries package.
+- EPA Water Geographic Microdata containing modeled downstream toxicity-weighted concentrations were identified following further investigation. These datasets provide the modeled flowline results produced by the RSEI water model and substantially simplify implementation of the wastewater indicator by eliminating the need to reproduce the hydrologic transport model from first principles.
 
 Taken together, these findings strongly suggest that the Water Geographic Microdata are generated during an earlier internal stage of the RSEI modelling workflow and subsequently used to populate the relational databases distributed through the RSEI Queries package. Consequently, the principal remaining challenge in reproducing the EJScreen Wastewater Discharge indicator is identifying the original Water Geographic Microdata (or an equivalent reproducible source) that links wastewater releases to modelled NHD flowline concentrations.
 
@@ -336,19 +337,9 @@ Taken together, these findings strongly suggest that the Water Geographic Microd
 
 # Implementation Architecture 
 
-Development of the wastewater indicator has begun using the existing PEDP Superfund proximity pipeline as an architectural reference.
+The implementation is organized into a series of independent modules, each responsible for a specific stage of the wastewater indicator workflow.
 
-The initial implementation is divided into three distinct stages:
-
-```text
-RSEI relational preprocessing
-        ↓
-NHD downstream transport and concentration modeling
-        ↓
-EJScreen proximity scoring and block-group aggregation
-```
-
-The corresponding development files are:
+The current project structure is:
 
 ```text
 scripts/wastewater/
@@ -356,46 +347,39 @@ scripts/wastewater/
 ├── wastewater_config.json
 ├── wastewater_config.py
 ├── wastewater_preprocess.py
-├── wastewater_transport.py
+├── wastewater_microdata_preprocess.py
 ├── wastewater_indicator.py
 ├── run_state_validation.sh
 ├── readme.md
 └── wastewater_source_data.md
 ```
 
-The responsibilities of the primary modules are currently defined as follows:
+The responsibilities of the primary modules are:
 
 - `wastewater_preprocess.py`
-  - reads the relevant RSEI relational tables;
-  - identifies modeled direct-water releases and transfers to publicly owned treatment works;
-  - links releases to submissions, chemicals, facilities, off-site destinations, and RSEI result fields;
-  - assigns the appropriate starting NHD COMID; and
-  - writes a canonical release-level input dataset.
+  - reads the public RSEI relational tables;
+  - identifies modeled direct-water releases and transfers to publicly owned treatment works (POTWs);
+  - joins Releases, Submissions, Facilities, Offsite locations, Chemicals, Media, and Elements;
+  - assigns the appropriate starting NHD COMID for each modeled release; and
+  - produces the canonical wastewater release table.
 
-- `wastewater_transport.py`
-  - will read the preprocessed release records and an NHDPlus stream network;
-  - trace each modeled release downstream from its starting COMID;
-  - apply the documented dilution, travel-time, and chemical-decay methodology;
-  - calculate concentration and toxicity-weighted concentration by downstream flowline; and
-  - write a canonical modeled-flowline dataset.
+- `wastewater_microdata_preprocess.py`
+  - reads the EPA Water Geographic Microdata;
+  - streams the onsite and offsite modeled flowline datasets directly from their compressed archives;
+  - filters records to the target TRI reporting year;
+  - removes records without valid NHDPlus COMIDs;
+  - aggregates modeled toxicity-weighted concentrations by COMID;
+  - combines onsite and offsite modeled concentrations; and
+  - produces a canonical COMID-level modeled flowline dataset.
 
 - `wastewater_indicator.py`
-  - will use the modeled toxicity-weighted flowline results;
-  - identify stream segments within 10 km of Census block centroids;
-  - apply the documented inverse-distance proximity calculation;
-  - calculate block-level wastewater scores; and
-  - population-weight the block results to Census block groups.
+  - joins modeled flowline attributes to NHDPlus flowline geometry;
+  - identifies stream segments within 10 km of Census block centroids;
+  - applies the documented inverse-distance proximity calculations;
+  - calculates Census block wastewater scores; and
+  - aggregates block scores to Census block groups.
 
-The configuration currently records the primary documented model thresholds:
-
-```text
-Maximum downstream distance: 300 km
-Maximum downstream travel time: 7 days
-Minimum modeled concentration: 1 × 10⁻⁹ mg/L
-EJScreen proximity search distance: 10 km
-```
-
-These values remain configurable and will be verified against the RSEI and EJScreen technical documentation throughout implementation.
+The workflow is intentionally modular so that relational preprocessing, EPA microdata preprocessing, and spatial indicator calculations can be developed, validated, and maintained independently. This separation also allows improvements to one stage of the workflow without requiring changes to the remaining components.
 
 ---
 
@@ -429,45 +413,36 @@ These values remain configurable pending further validation against the EPA meth
 
 ---
 
-## Stage 2 — Preprocessing Workflow
+## Stage 2 — Overall Workflow
 
-The preprocessing workflow reconstructs the complete wastewater release inventory by progressively enriching the public RSEI relational tables. Rather than repeatedly joining tables during downstream modelling, all required release information is consolidated into a single canonical dataset.
-
-The implemented preprocessing sequence is:
+The wastewater indicator is implemented as a sequence of preprocessing and spatial analysis stages.
 
 ```text
-RSEI Releases
+RSEI Public Release Data
         │
         ▼
-Filter Water Media
+Canonical Release Table
         │
         ▼
-Join Submissions
+EPA Water Geographic Microdata
         │
         ▼
-Filter TRI Year
+Microdata Preprocessing
         │
         ▼
-Join Facility
+NHDPlus Flowline Geometry
         │
         ▼
-Join Offsite
+Modeled Flowline Layer
         │
         ▼
-Assign Starting COMID
+Spatial Proximity Calculations
         │
         ▼
-Join Chemical
-        │
-        ▼
-Join Media
-        │
-        ▼
-Join Elements
-        │
-        ▼
-Canonical Wastewater Release Table
+Block Group Indicator
 ```
+
+The preprocessing workflow reconstructs the relational release information from the public RSEI databases while the EPA Water Geographic Microdata provide the modeled downstream toxicity-weighted concentrations for each affected NHDPlus flowline. These modeled results are then joined to NHDPlus geometry before performing the EJScreen proximity calculations.
 
 The implemented pathway filtering currently includes:
 
@@ -605,7 +580,7 @@ The dataset consolidates information that is distributed across multiple RSEI re
 - assigned starting reach; and
 - quality-assurance flags documenting record completeness.
 
-This canonical dataset provides the sole relational input to the downstream transport model, eliminating the need for additional joins during subsequent stages of the wastewater indicator workflow.
+This canonical dataset provides the validated relational representation of modeled wastewater releases and serves as the interface between the public RSEI relational databases and the EPA Water Geographic Microdata preprocessing workflow. Consolidating the relational data into a single analysis-ready dataset eliminates the need for repeated joins during subsequent stages of implementation.
 
 The completed release table is written to:
 
@@ -628,7 +603,7 @@ Elements coverage:               100%
 Duplicate ReleaseNumber values:    0
 ```
 
-This dataset now serves as the canonical input to the downstream hydrologic transport model.
+This dataset now serves as the canonical relational representation of modelled wastewater releases and provides a validated reference dataset for subsequent integration with the EPA Water Geographic Microdata.
 
 ---
 
@@ -649,6 +624,52 @@ Accordingly, the canonical release table forms the interface between relational 
 
 ---
 
+## Stage 6 — EPA Water Geographic Microdata
+
+Following reconstruction of the canonical release table, development shifted to the modeled hydrologic outputs produced by EPA's RSEI water model.
+
+Investigation following discussions with the project advisors identified publicly available Water Geographic Microdata datasets that contain the downstream modeled toxicity-weighted concentrations required for the wastewater indicator.
+
+Two all-years datasets are used:
+
+- **NHDMicroResults_conc_aggonsite.csv**, containing modeled downstream concentrations for direct water releases; and
+- **NHDMicroResults_conc_aggoffsite.csv**, containing modeled downstream concentrations for publicly owned treatment works (POTW) transfers.
+
+Rather than reconstructing the hydrologic transport model from the release inventory, these datasets provide the modeled concentration values for each affected NHDPlus flowline.
+
+Development therefore shifted from reproducing the transport model itself to preprocessing, validating, and integrating the EPA modeled flowline outputs into the PEDP workflow.
+
+The identification of these datasets fundamentally changed the implementation strategy by replacing the need to reproduce the RSEI hydrologic transport model with a workflow focused on preprocessing, validation, and spatial integration of the EPA modeled outputs.
+
+---
+
+## Stage 7 — Microdata Preprocessing
+
+A dedicated preprocessing workflow is being developed to prepare the EPA Water Geographic Microdata for spatial analysis.
+
+The workflow will:
+
+- stream directly from their ZIP archives without full extraction;
+- filter records to the target TRI reporting year;
+- remove records without valid NHDPlus COMIDs;
+- aggregate toxicity-weighted concentrations by COMID;
+- combine onsite and offsite modeled concentrations;
+- generate a single COMID-level dataset; and
+- write the results to an efficient Parquet dataset for downstream spatial processing.
+
+Inspection confirmed that both onsite and offsite archives:
+
+- are distributed as compressed CSV datasets;
+- share an identical schema;
+- can be streamed directly from their ZIP archives without full extraction; and
+- contain the modeled toxicity-weighted concentrations required for the downstream spatial workflow.
+
+These preprocessing outputs will provide the attribute data that are subsequently joined to NHDPlus flowline geometry during the spatial preprocessing stage.
+
+The aggregated COMID-level dataset is written as a Parquet file to improve storage efficiency and downstream read performance during spatial processing.
+
+---
+
 ## Implementation Findings
 
 Implementation of the preprocessing stage demonstrated several important characteristics of the public RSEI relational databases.
@@ -656,31 +677,21 @@ Implementation of the preprocessing stage demonstrated several important charact
 - The public RSEI databases contain sufficient information to reconstruct the wastewater release inventory used by the indicator.
 - Facility and Offsite tables provide NHD identifiers for more than 99% of modeled releases.
 - Public relational tables contain all chemical, hazard, and reporting information required to build the release-level dataset.
-- The principal missing component remains the downstream transport model that converts release points into modeled toxicity-weighted concentrations along NHD flowlines.
+- The EPA Water Geographic Microdata are distributed as compressed CSV archives that can be streamed directly without extraction, enabling preprocessing of very large datasets while minimizing disk usage.
 
-These findings substantially reduce uncertainty regarding the feasibility of reproducing the wastewater indicator using publicly available data.
+The investigation initially suggested that reproducing the downstream hydrologic transport model would be the primary challenge. Subsequent identification of the EPA Water Geographic Microdata fundamentally changed the implementation strategy by providing the modeled downstream flowline concentrations directly. The remaining work therefore focuses on preprocessing these modeled outputs, integrating them with NHDPlus geometry, and implementing the EJScreen spatial proximity calculations.
 
 ---
 
 ## Future Implementation Stages
 
-The remaining implementation work consists of two major computational stages.
+The remaining implementation consists of:
 
-### Hydrologic Transport
-
-This stage will:
-
-- construct the NHD flowline network;
-- trace each release downstream from its starting COMID;
-- implement the RSEI transport methodology;
-- compute toxicity-weighted concentrations along flowlines; and
-- generate a modeled flowline dataset.
-
-### EJScreen Proximity Model
-
-The final stage will:
-
-- identify modeled flowlines within 10 km of Census block centroids;
-- apply the documented inverse-distance weighting;
-- calculate Census block wastewater scores; and
-- aggregate results to Census block groups using population weighting.
+1. Implement the Water Geographic Microdata preprocessing workflow;
+2. Aggregate onsite and offsite modeled concentrations by COMID;
+3. Join modeled concentrations to NHDPlus flowline geometry;
+4. Construct the modeled NHDPlus flowline spatial dataset;
+5. Implement the wastewater proximity calculations;
+6. Generate Census block scores;
+7. Aggregate block scores to Census block groups;
+8. Validate the completed indicator against EJAM reference outputs.
