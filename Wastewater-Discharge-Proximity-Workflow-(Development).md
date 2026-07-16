@@ -2,13 +2,13 @@
 
 This page documents the investigation, development, and implementation of the Wastewater Discharge proximity indicator for the PEDP redevelopment of EPA EJScreen.
 
-Unlike the existing Straw Pipeline pages, which document completed workflows, this page serves as the permanent technical design and implementation reference for the Wastewater Discharge indicator. It is organized by completed implementation stages so future work can be appended rather than rewriting previous sections.
+Unlike the existing Straw Pipeline pages, which document completed workflows, this page serves as the permanent technical design and implementation reference for the Wastewater Discharge indicator. It is organized by completed implementation stages so future work can be appended.
 
 ---
 
 # Objective
 
-The objective of this work is to reproduce the EJScreen Wastewater Discharge indicator using publicly available source data while matching the methodology described in the official EJScreen Technical Documentation.
+The objective of this work is to reproduce the EJScreen Wastewater Discharge indicator using publicly available source data while adhering to the methodology described in the official EJScreen Technical Documentation.
 
 The final workflow should:
 
