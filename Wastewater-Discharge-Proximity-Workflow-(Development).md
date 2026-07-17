@@ -389,6 +389,38 @@ The absence of duplicate COMIDs confirms that the aggregation process successful
 
 ---
 
+# NHDPlus Prototype Validation
+
+Following the identification of the required NHDPlus dataset, a complete prototype workflow was developed to verify that the Water Geographic Microdata could be successfully integrated with the NHDPlus flowline geometry.
+
+The prototype used the reduced Islands NHDPlus geodatabase distributed by EPA. This dataset provides a manageable subset of the national NHDPlus network while preserving the same schema and flowline structure used by the national dataset.
+
+The prototype workflow performed the following steps:
+
+1. downloaded and extracted the NHDPlus Islands geodatabase;
+2. identified the `NHDFlowline_Network` layer;
+3. validated the available spatial attributes;
+4. confirmed that COMID provides a unique identifier for every flowline;
+5. joined the COMID-level Water Geographic Microdata with the NHDPlus flowline geometry; and
+6. produced a modelled spatial flowline dataset for downstream proximity calculations.
+
+## Validation Results
+
+The prototype confirmed that:
+
+- the NHDFlowline_Network layer contains one unique record for every COMID;
+- no duplicate COMIDs were present;
+- no missing or invalid geometries were identified;
+- the dataset uses the EPSG:4269 (NAD83) coordinate reference system;
+- Water Geographic Microdata records successfully join to NHDPlus flowlines using COMID; and
+- the resulting modelled flowline dataset preserves both the modelled toxicity metrics and the spatial geometry required for the wastewater proximity calculations.
+
+Using the Islands prototype, 300 modelled COMIDs were successfully matched to NHDPlus flowlines. The relatively small number of matches is expected because the Islands dataset represents only a small geographic subset of the national NHDPlus network, while the Water Geographic Microdata contain modelled results for the entire United States.
+
+The successful prototype demonstrates that the production workflow can be implemented by replacing the Islands test dataset with the complete national NHDPlus dataset while preserving the same preprocessing methodology.
+
+---
+
 # Implementation Architecture 
 
 The implementation is organized into a series of independent modules, each responsible for a specific stage of the wastewater indicator workflow.
