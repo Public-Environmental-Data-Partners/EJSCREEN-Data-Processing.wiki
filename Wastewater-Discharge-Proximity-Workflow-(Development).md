@@ -775,13 +775,91 @@ The investigation initially suggested that reproducing the downstream hydrologic
 
 ---
 
-## Future Implementation Stages
+## Stage 8 — Regional NHDPlus Investigation and Validation
+
+Following preprocessing of the EPA Water Geographic Microdata, the next objective was to identify an appropriate source of NHDPlus flowline geometry for constructing the modelled spatial flowline dataset required by the wastewater proximity calculations. Because the Islands prototype relied on a simplified dataset, an additional investigation was required to determine how the full regional NHDPlus datasets are organized and how they could be integrated into the production workflow.
+
+The initial implementation strategy considered using the national seamless NHDPlus geodatabase. However, because the national archive exceeds 7 GB and requires substantial temporary storage during processing, an investigation was conducted to determine whether the regional NHDPlus distributions contained sufficient information to reconstruct the required flowline geometry.
+
+### Investigation
+
+The publicly available NHDPlus Version 2.1 datasets distributed through the EPA Data Commons were investigated.
+
+Initial exploration identified both:
+
+- the national seamless NHDPlus geodatabase; and
+- regional Vector Processing Unit (VPU) datasets.
+
+To evaluate the regional workflow, the Northeast VPU (VPU 01) datasets were downloaded and inspected.
+
+The investigation focused on two regional products:
+
+- **NHDSnapshotFGDB**, containing the NHD flowline geometry; and
+- **NHDPlusAttributes**, containing routing and hydrologic attribute tables.
+
+Inspection of the geodatabase confirmed that the regional flowline geometry is stored within the `NHDFlowline` layer. Unlike the Islands prototype, the regional geodatabase does not contain an `NHDFlowline_Network` layer.
+
+The corresponding `PlusFlowlineVAA` attribute table was then examined to determine how the routing attributes relate to the flowline geometry.
+
+### Validation
+
+Inspection of the regional datasets demonstrated that the flowline geometry and routing attributes are distributed separately. Unlike the Islands prototype, which exposes a dedicated `NHDFlowline_Network` layer containing COMIDs directly, the regional datasets distribute the flowline geometry and routing attributes across separate products. Consequently, identifying the relationship between these datasets became the primary objective of the validation stage.
+
+The `NHDFlowline` layer contains the flowline geometry together with the `Permanent_Identifier` field, while the `PlusFlowlineVAA` table contains the corresponding NHDPlus routing attributes indexed by `ComID`.
+
+A complete validation was performed by joining `NHDFlowline` with `PlusFlowlineVAA` using the candidate identifier relationship between `Permanent_Identifier` and `ComID`. Additional quality assurance compared `ReachCode`, `FCode`, and `LengthKM` across the joined records to verify that the relationship was correct.
+
+The validation confirmed that:
+
+- `Permanent_Identifier` and `ComID` form a one-to-one correspondence;
+- all matched records contain identical `ReachCode` values;
+- all matched records contain identical `FCode` values;
+- all matched records contain identical `LengthKM` values; and
+- the joined dataset preserves one unique record for every matched flowline.
+
+Validation statistics for the Northeast prototype were:
+
+| Metric | Value |
+|----------|-------:|
+| NHDFlowline records | 68,837 |
+| PlusFlowlineVAA records | 67,906 |
+| Successfully matched flowlines | 67,906 |
+| Duplicate join identifiers | 0 |
+| ReachCode agreement | 100% |
+| FCode agreement | 100% |
+| Length agreement | 100% |
+| Geometry-only flowlines | 931 |
+
+The remaining 931 flowlines contained geometry but no corresponding NHDPlus routing attributes. Because the EPA Water Geographic Microdata are indexed by COMID, these unmatched flowlines are not expected to participate in the wastewater proximity calculations.
+
+### Implementation Implications
+
+The investigation establishes that the regional NHDPlus datasets contain all information required to construct the modelled flowline geometry used by the wastewater indicator.
+
+Rather than downloading the national seamless geodatabase, the production workflow can process each regional VPU independently by:
+
+1. reading the `NHDFlowline` geometry;
+2. reading the corresponding `PlusFlowlineVAA` routing attributes;
+3. joining both datasets using:
+
+```text
+Permanent_Identifier == ComID
+```
+
+4. joining the EPA Water Geographic Microdata using COMID; and
+5. writing a regional modelled flowline dataset for subsequent national aggregation.
+
+This approach substantially reduces storage requirements while remaining fully consistent with the structure of the publicly distributed NHDPlus Version 2.1 datasets.
+
+## Remaining Implementation Stages
 
 The remaining implementation consists of:
 
-1. Join COMID-level modelled concentrations to NHDPlus flowline geometry.
-2. Construct the modelled NHDPlus flowline spatial dataset.
-3. Implement the wastewater spatial proximity calculations.
-4. Generate Census block wastewater scores.
-5. Aggregate block scores to Census block groups.
-6. Validate against EJAM.
+1. Implement regional NHDPlus preprocessing.
+2. Join COMID-level modeled concentrations to each regional NHDPlus dataset.
+3. Construct regional modeled flowline datasets.
+4. Merge regional modeled flowline datasets into a national modeled flowline dataset.
+5. Implement wastewater spatial proximity calculations.
+6. Generate Census block wastewater scores.
+7. Aggregate block scores to Census block groups.
+8. Validate against EJAM.
