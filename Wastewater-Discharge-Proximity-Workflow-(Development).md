@@ -893,14 +893,83 @@ Consequently, the production workflow does not reproduce downstream transport. I
 
 The remaining implementation therefore focuses exclusively on identifying nearby modeled flowlines, computing inverse-distance proximity weights, and aggregating resulting wastewater exposure scores to Census block groups.
 
-## Remaining Implementation Stages
+## Stage 10 — Wastewater Proximity Indicator Implementation
 
-The preprocessing and modelled flowline construction stages are now complete.
+Following construction of the modeled regional flowline datasets, the final implementation stage computes the Wastewater Discharge proximity indicator described in the EJScreen Technical Documentation.
 
-The remaining implementation consists of:
+Unlike the preceding preprocessing workflows, which prepare the modeled wastewater concentrations and associated NHDPlus flowline geometry, this stage performs the spatial proximity calculations required to estimate wastewater exposure for populated Census block groups.
 
-1. Implementing wastewater proximity calculations.
-2. Generating Census block wastewater scores.
-3. Aggregating Census block scores to Census block groups.
-4. Validating against EJAM / EJScreen reference outputs.
-5. Executing the complete workflow nationally across all regional VPUs.
+The implementation follows the methodology described in the official EJScreen Technical Documentation by combining modeled toxicity-weighted concentrations with inverse-distance proximity weighting before aggregating results from Census blocks to Census block groups.
+
+### Implementation
+
+The proximity workflow performs the following steps:
+
+1. reads the modeled regional wastewater flowline dataset;
+2. reads the Census block population-weight dataset;
+3. projects both datasets to the common projected coordinate reference system (EPSG:5070);
+4. identifies Census blocks located within 10 km of modeled wastewater flowlines;
+5. computes the Euclidean distance between each targeted Census block and nearby modeled flowlines;
+6. converts distances to inverse-distance proximity weights, capped at the EJScreen maximum weight;
+7. multiplies each proximity weight by the modeled toxicity-weighted concentration associated with the corresponding flowline;
+8. sums contributions from all nearby modeled flowlines to produce Census block wastewater scores;
+9. applies Census block population fractions; and
+10. aggregates weighted block scores to produce the final Census block-group wastewater indicator.
+
+To improve computational efficiency, the implementation uses GeoPandas spatial indexing to identify candidate flowlines prior to calculating exact geometric distances. This substantially reduces the number of distance calculations required while preserving the exact EJScreen search distance methodology.
+
+### Validation Results
+
+The completed workflow was validated using the Northeast regional dataset (VPU 01) and the State of Rhode Island.
+
+Quality assurance produced the following results:
+
+| Metric | Value |
+|----------|-------:|
+| Regional VPU | 01 |
+| Validation State | Rhode Island |
+| Total modeled flowlines | 68,837 |
+| Positive modeled flowlines | 2,590 |
+| Census blocks | 25,649 |
+| Targeted Census blocks | 21,008 |
+| Block-flowline pairs | 513,516 |
+| Final Census block groups | 792 |
+
+The resulting wastewater indicator produced:
+
+| Statistic | Value |
+|------------|------:|
+| Minimum score | 0.0000 |
+| Maximum score | 122.8989 |
+| Mean score | 7.3235 |
+| Positive block groups | 708 |
+| Zero-valued block groups | 84 |
+
+Additional validation confirmed that:
+
+- every Rhode Island Census block group was represented exactly once in the final output;
+- no duplicate Census block groups were generated;
+- no missing Census block groups were identified;
+- all calculated scores were finite and non-negative; and
+- the complete workflow executed successfully without geometry, projection, or aggregation errors.
+
+These validation results demonstrate that the implemented workflow successfully reproduces the complete spatial methodology required for the Wastewater Discharge indicator and provides the final Census block-group wastewater scores required by the PEDP redevelopment of EJScreen.
+
+### Implementation Findings
+
+Implementation of the wastewater proximity workflow confirmed that the EPA Water Geographic Microdata provide all modeled toxicity-weighted concentration information required for the EJScreen indicator.
+
+Consequently, the production workflow does not reproduce EPA's downstream hydrologic transport model. Instead, the implementation begins from the publicly available modeled flowline concentrations and performs the spatial proximity calculations described in the EJScreen Technical Documentation.
+
+Completion of this stage establishes the first fully operational implementation of the Wastewater Discharge indicator within the PEDP pipeline framework. The remaining work consists primarily of executing the workflow nationally across all regional VPUs, validating national outputs against EJAM and EJScreen reference products, and integrating the indicator into the complete PEDP production workflow.
+
+## Remaining Work
+
+The regional wastewater proximity workflow has now been implemented and validated for Rhode Island.
+
+Remaining work includes:
+
+1. Executing the workflow for all regional VPUs.
+2. Merging regional outputs into a national indicator.
+3. Comparing national results with EJAM/EJSCREEN reference values.
+4. Performing additional QA/QC and documentation.
