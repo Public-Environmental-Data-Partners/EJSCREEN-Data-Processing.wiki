@@ -432,8 +432,12 @@ scripts/wastewater/
 
 ├── wastewater_config.json
 ├── wastewater_config.py
+├── fetch_nhdplus.py
 ├── wastewater_preprocess.py
 ├── wastewater_microdata_preprocess.py
+├── wastewater_nhdplus_preprocess.py
+├── wastewater_model_flowlines.py
+├── wastewater_proximity.py
 ├── wastewater_indicator.py
 ├── run_state_validation.sh
 ├── readme.md
@@ -442,28 +446,26 @@ scripts/wastewater/
 
 The responsibilities of the primary modules are:
 
-- `wastewater_preprocess.py`
-  - reads the public RSEI relational tables;
-  - identifies modelled direct-water releases and transfers to publicly owned treatment works (POTWs);
-  - joins Releases, Submissions, Facilities, Offsite locations, Chemicals, Media, and Elements;
-  - assigns the appropriate starting NHD COMID for each modelled release; and
-  - produces the canonical wastewater release table.
+- `wastewater_nhdplus_preprocess.py`
+  - downloads or reads regional NHDPlus datasets;
+  - joins `NHDFlowline` geometry with `PlusFlowlineVAA`;
+  - validates the COMID relationship;
+  - performs quality assurance; and
+  - produces regional NHDPlus flowline datasets containing both geometry and routing attributes.
 
-- `wastewater_microdata_preprocess.py`
-  - reads the EPA Water Geographic Microdata;
-  - streams the onsite and offsite modelled flowline datasets directly from their compressed archives;
-  - filters records to the target TRI reporting year;
-  - removes records without valid NHDPlus COMIDs;
-  - aggregates modelled toxicity-weighted concentrations by COMID;
-  - combines onsite and offsite modelled concentrations; and
-  - produces a canonical COMID-level modelled flowline dataset.
+- `wastewater_model_flowlines.py`
+  - joins aggregated EPA Water Geographic Microdata to regional NHDPlus flowlines using COMID;
+  - combines spatial geometry with modeled toxicity-weighted concentrations;
+  - preserves all regional flowlines;
+  - performs quality assurance; and
+  - produces regional modeled flowline datasets used by the proximity workflow.
 
-- `wastewater_indicator.py`
-  - joins modelled flowline attributes to NHDPlus flowline geometry;
-  - identifies stream segments within 10 km of Census block centroids;
-  - applies the documented inverse-distance proximity calculations;
-  - calculates Census block wastewater scores; and
-  - aggregates block scores to Census block groups.
+- `wastewater_proximity.py`
+  - identifies modeled wastewater flowlines within the EJScreen search distance of populated Census blocks;
+  - calculates inverse-distance proximity weights;
+  - combines proximity weights with modeled toxicity-weighted concentrations;
+  - generates Census block wastewater scores; and
+  - prepares the intermediate outputs required for block-group aggregation.
 
 The workflow is intentionally modular so that relational preprocessing, EPA microdata preprocessing, and spatial indicator calculations can be developed, validated, and maintained independently. This separation also allows improvements to one stage of the workflow without requiring changes to the remaining components.
 
@@ -657,7 +659,7 @@ The resulting canonical wastewater release table contains:
 
 ### Canonical Release Table Schema
 
-The preprocessing stage produces a single canonical release-level dataset that serves as the interface between relational preprocessing and downstream hydrologic transport.
+The preprocessing stage produces a single canonical release-level dataset that serves as the interface between relational preprocessing and the EPA Water Geographic Microdata.
 
 Each record represents one modelled wastewater release for a single TRI reporting year.
 
@@ -714,7 +716,7 @@ This design provides several advantages:
 - downstream transport modelling operates from a single source of truth;
 - subsequent stages no longer depend on the structure of the original RSEI databases;
 - quality assurance can be performed once during preprocessing rather than repeatedly during later stages; and
-- future improvements to the transport or proximity algorithms can be implemented independently of the relational data reconstruction.
+- future improvements to the preprocessing or proximity algorithms can be implemented independently of the relational data reconstruction.
 
 Accordingly, the canonical release table forms the interface between relational preprocessing and all subsequent spatial components of the wastewater indicator.
 
@@ -851,15 +853,54 @@ Permanent_Identifier == ComID
 
 This approach substantially reduces storage requirements while remaining fully consistent with the structure of the publicly distributed NHDPlus Version 2.1 datasets.
 
+---
+
+## Stage 9 — Regional Modeled Flowline Construction
+
+Following validation of the regional NHDPlus preprocessing workflow, the aggregated EPA Water Geographic Microdata were joined to the regional NHDPlus flowlines to construct the modeled spatial flowline dataset required for the EJScreen wastewater indicator.
+
+Unlike the earlier Islands prototype, which demonstrated only the feasibility of joining modeled concentrations to NHDPlus geometry, this implementation establishes the production workflow for regional processing.
+
+The workflow performs the following steps:
+
+1. reads the regional NHDPlus flowline dataset produced by `wastewater_nhdplus_preprocess.py`;
+2. reads the aggregated COMID-level Water Geographic Microdata;
+3. joins modeled concentrations to NHDPlus flowlines using COMID;
+4. preserves all NHDPlus flowlines regardless of whether modeled concentrations are present;
+5. assigns zero concentrations to unmatched flowlines; and
+6. performs quality assurance before writing the modeled regional flowline dataset.
+
+### Validation Results
+
+The Northeast prototype (VPU 01) produced the following quality assurance results:
+
+| Metric | Value |
+|----------|-------:|
+| Total flowlines | 68,837 |
+| Flowlines matched to Water Geographic Microdata | 2,716 |
+| Positive modeled concentrations | 2,590 |
+| Zero modeled concentrations | 66,247 |
+| Duplicate COMIDs | 0 |
+| Negative concentrations | 0 |
+
+The completed modeled flowline dataset contains both the NHDPlus geometry and the modeled toxicity-weighted concentrations generated by EPA's RSEI water model. This dataset serves as the direct spatial input to the wastewater proximity calculations described in the EJScreen Technical Documentation.
+
+### Implementation Findings
+
+Review of both the RSEI Geographic Microdata documentation and the EJScreen Technical Documentation demonstrated that the EPA Water Geographic Microdata already represent the outputs of EPA's downstream hydrologic transport model.
+
+Consequently, the production workflow does not reproduce downstream transport. Instead, implementation proceeds directly from the modeled flowline concentrations to the EJScreen proximity calculations.
+
+The remaining implementation therefore focuses exclusively on identifying nearby modeled flowlines, computing inverse-distance proximity weights, and aggregating resulting wastewater exposure scores to Census block groups.
+
 ## Remaining Implementation Stages
+
+The preprocessing and modelled flowline construction stages are now complete.
 
 The remaining implementation consists of:
 
-1. Implement regional NHDPlus preprocessing.
-2. Join COMID-level modeled concentrations to each regional NHDPlus dataset.
-3. Construct regional modeled flowline datasets.
-4. Merge regional modeled flowline datasets into a national modeled flowline dataset.
-5. Implement wastewater spatial proximity calculations.
-6. Generate Census block wastewater scores.
-7. Aggregate block scores to Census block groups.
-8. Validate against EJAM.
+1. Implementing wastewater proximity calculations.
+2. Generating Census block wastewater scores.
+3. Aggregating Census block scores to Census block groups.
+4. Validating against EJAM / EJScreen reference outputs.
+5. Executing the complete workflow nationally across all regional VPUs.
