@@ -1,4 +1,4 @@
-# Wastewater Discharge Proximity Workflow (Development)
+# Wastewater Discharge Indicator Implementation
 
 This page documents the investigation, development, and implementation of the Wastewater Discharge proximity indicator for the PEDP redevelopment of EPA EJScreen.
 
@@ -432,11 +432,13 @@ scripts/wastewater/
 
 ├── wastewater_config.json
 ├── wastewater_config.py
+├── nhdplus_config.py
 ├── fetch_nhdplus.py
 ├── wastewater_preprocess.py
 ├── wastewater_microdata_preprocess.py
 ├── wastewater_nhdplus_preprocess.py
 ├── wastewater_model_flowlines.py
+├── wastewater_combine_flowlines.py
 ├── wastewater_proximity.py
 ├── wastewater_indicator.py
 ├── run_state_validation.sh
@@ -963,13 +965,110 @@ Consequently, the production workflow does not reproduce EPA's downstream hydrol
 
 Completion of this stage establishes the first fully operational implementation of the Wastewater Discharge indicator within the PEDP pipeline framework. The remaining work consists primarily of executing the workflow nationally across all regional VPUs, validating national outputs against EJAM and EJScreen reference products, and integrating the indicator into the complete PEDP production workflow.
 
+---
+
+## Stage 11 — National NHDPlus Pipeline Refactoring
+
+Following successful validation of the regional wastewater proximity workflow, the implementation was refactored to support execution across all conterminous United States NHDPlus Vector Processing Units (VPUs).
+
+The original prototype was developed using a single regional dataset (VPU 01) to validate the methodology. Production implementation required generalizing the workflow so that identical processing could be applied to every regional NHDPlus distribution while maintaining a consistent interface with the shared PEDP pipeline framework.
+
+### Configuration Refactoring
+
+A centralized configuration module (`nhdplus_config.py`) was implemented to define the supported regional VPUs together with their corresponding EPA download locations.
+
+This configuration is shared by:
+
+- `fetch_nhdplus.py`
+- `wastewater_nhdplus_preprocess.py`
+- `wastewater_model_flowlines.py`
+
+Centralizing the VPU definitions eliminates duplicated configuration across scripts and allows future updates to be performed in a single location.
+
+### Multi-VPU Processing
+
+The implementation was expanded from the initial Northeast prototype to support all twenty-one conterminous NHDPlus VPUs.
+
+Each regional workflow now:
+
+1. downloads the required regional NHDPlus datasets;
+2. preprocesses regional flowline geometry and routing attributes;
+3. joins EPA Water Geographic Microdata by COMID;
+4. constructs modeled regional flowline datasets; and
+5. performs independent quality assurance.
+
+Processing each VPU independently substantially reduces storage requirements compared to the national seamless NHDPlus geodatabase while preserving compatibility with the publicly distributed NHDPlus Version 2.1 datasets.
+
+---
+
+## Stage 12 — National Modeled Flowline Construction
+
+Although wastewater processing is performed independently for each regional VPU, the EJScreen proximity methodology requires modeled flowlines to be available continuously across regional boundaries.
+
+To support national execution, a dedicated workflow (`wastewater_combine_flowlines.py`) was implemented.
+
+The workflow:
+
+1. discovers all available regional modeled flowline datasets;
+2. retains only flowlines with positive modeled concentrations;
+3. validates COMID uniqueness across all processed VPUs;
+4. combines the regional datasets into a single national modeled flowline dataset; and
+5. writes accompanying quality-assurance metadata.
+
+Restricting the combined dataset to positive modeled concentrations substantially reduces dataset size while preserving all flowlines capable of contributing to wastewater exposure calculations.
+
+### Validation
+
+Initial validation using VPUs 01 and 02 produced:
+
+| Metric | Value |
+|----------|-------:|
+| Processed VPUs | 2 |
+| Positive flowlines (VPU 01) | 2,590 |
+| Positive flowlines (VPU 02) | 7,671 |
+| Combined positive flowlines | 10,261 |
+| Duplicate COMIDs | 0 |
+
+The absence of duplicate COMIDs confirms that independently processed regional datasets can be merged without introducing duplicate modeled flowlines.
+
+---
+
+## Stage 13 — Generalization of the Proximity Workflow
+
+The wastewater proximity implementation was subsequently generalized to support both regional and national modeled flowline datasets without modifying the underlying spatial methodology.
+
+Rather than requiring a regional VPU dataset as input, the workflow now accepts either:
+
+- a regional modeled flowline dataset generated from a single VPU; or
+- a combined national modeled flowline dataset produced by `wastewater_combine_flowlines.py`.
+
+This refactoring allows the same proximity implementation to be used during both regional development and national production execution.
+
+### Validation
+
+The generalized workflow was validated by comparing two independent executions for the State of New Jersey:
+
+1. the original VPU 02 modeled flowline dataset; and
+2. the combined modeled flowline dataset containing VPUs 01 and 02.
+
+Both executions produced identical wastewater indicator results.
+
+| Metric | Regional Dataset | Combined Dataset |
+|----------|----------------:|-----------------:|
+| Targeted Census blocks | 81,340 | 81,340 |
+| Block-flowline pairs | 1,644,983 | 1,644,983 |
+| Final Census block groups | 6,599 | 6,599 |
+
+These identical outputs demonstrate that the generalized implementation preserves the regional methodology while enabling national execution. Flowlines outside the analysis region do not affect the resulting indicator because only flowlines located within the EJScreen search distance contribute to the proximity calculation.
+
 ## Remaining Work
 
-The regional wastewater proximity workflow has now been implemented and validated for Rhode Island.
+Implementation of the regional wastewater proximity workflow has now been successfully generalized to support national execution.
 
 Remaining work includes:
 
-1. Executing the workflow for all regional VPUs.
-2. Merging regional outputs into a national indicator.
-3. Comparing national results with EJAM/EJSCREEN reference values.
-4. Performing additional QA/QC and documentation.
+1. Executing the NHDPlus preprocessing and modeled flowline construction workflow for the remaining regional VPUs.
+2. Generating the complete national positive-concentration modeled flowline dataset.
+3. Implementing the national wastewater indicator orchestrator (`wastewater_indicator.py`).
+4. Comparing national results with EJAM/EJSCREEN reference values.
+5. Performing additional QA/QC, production testing, and documentation.
