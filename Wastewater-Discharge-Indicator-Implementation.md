@@ -999,6 +999,24 @@ Each regional workflow now:
 
 Processing each VPU independently substantially reduces storage requirements compared to the national seamless NHDPlus geodatabase while preserving compatibility with the publicly distributed NHDPlus Version 2.1 datasets.
 
+### National Processing Results
+
+The generalized workflow was successfully executed across all twenty-one conterminous NHDPlus VPUs.
+
+For each VPU, the implementation completed:
+
+1. regional NHDPlus preprocessing;
+2. COMID validation;
+3. Water Geographic Microdata integration;
+4. modeled flowline construction; and
+5. independent quality-assurance reporting.
+
+Quality assurance confirmed successful processing for all regional datasets while preserving a consistent output schema across VPUs.
+
+During implementation, one regional schema inconsistency was identified within VPU 12. The regional `PlusFlowlineVAA` table contained two optional routing attributes (`PathTime` and `TravTime`) that were not present in the remaining VPU datasets. Because these attributes are not required by the wastewater indicator methodology, the preprocessing workflow was updated to remove these optional fields before writing the standardized regional flowline dataset. This ensures that all modeled regional flowline datasets share an identical schema while preserving the schema validation performed during national dataset construction.
+
+Successful execution across all twenty-one VPUs establishes the complete regional preprocessing workflow required for national wastewater indicator generation.
+
 ---
 
 ## Stage 12 — National Modeled Flowline Construction
@@ -1019,17 +1037,27 @@ Restricting the combined dataset to positive modeled concentrations substantiall
 
 ### Validation
 
-Initial validation using VPUs 01 and 02 produced:
+Following completion of the regional processing workflow, the national modeled flowline construction workflow was executed using all twenty-one conterminous NHDPlus VPUs.
+
+The workflow successfully:
+
+- discovered all modeled regional flowline datasets;
+- validated required attributes and coordinate reference systems;
+- retained only flowlines with positive modeled concentrations;
+- combined all regional datasets into a single national GeoParquet;
+- generated accompanying quality-assurance metadata; and
+- confirmed consistent schemas across all regional datasets.
+
+National processing produced:
 
 | Metric | Value |
 |----------|-------:|
-| Processed VPUs | 2 |
-| Positive flowlines (VPU 01) | 2,590 |
-| Positive flowlines (VPU 02) | 7,671 |
-| Combined positive flowlines | 10,261 |
+| Processed VPUs | 21 |
+| Total positive modeled flowlines | 113,920 |
 | Duplicate COMIDs | 0 |
+| Output CRS | EPSG:4269 |
 
-The absence of duplicate COMIDs confirms that independently processed regional datasets can be merged without introducing duplicate modeled flowlines.
+The absence of duplicate COMIDs confirms that independently processed regional datasets can be combined into a single national modeled flowline dataset without introducing duplicate modeled stream segments.
 
 ---
 
@@ -1061,14 +1089,58 @@ Both executions produced identical wastewater indicator results.
 
 These identical outputs demonstrate that the generalized implementation preserves the regional methodology while enabling national execution. Flowlines outside the analysis region do not affect the resulting indicator because only flowlines located within the EJScreen search distance contribute to the proximity calculation.
 
+---
+
+## Stage 14 — National Workflow Orchestration
+
+Following completion of the regional and national preprocessing workflows, a dedicated orchestration script (`wastewater_indicator.py`) was implemented to automate execution of the wastewater indicator pipeline.
+
+The orchestrator provides a single entry point for indicator generation while coordinating the national modeled flowline construction and state-level proximity calculations.
+
+### Implementation
+
+The orchestrator:
+
+1. reads local or remote pipeline configuration;
+2. validates requested processing states;
+3. verifies the existence of the national modeled flowline dataset;
+4. rebuilds the national dataset when required;
+5. executes the wastewater proximity workflow for each requested state;
+6. verifies that all expected outputs were successfully generated; and
+7. reports processing status for each state.
+
+The implementation supports overwrite control, automatic skipping of completed outputs, and execution of individual states or complete national processing using a common command-line interface.
+
+### Rhode Island Validation
+
+End-to-end validation was performed using Rhode Island.
+
+The complete workflow successfully:
+
+- constructed the national modeled flowline dataset;
+- loaded 113,920 modeled positive-concentration flowlines;
+- processed 25,649 Census blocks;
+- identified 21,008 targeted Census blocks;
+- generated 513,516 block-flowline pairs;
+- aggregated results to 792 Census block groups; and
+- produced all expected indicator and quality-assurance outputs.
+
+These validation results confirm successful integration of the national preprocessing workflow with the wastewater proximity implementation.
+
 ## Remaining Work
 
-Implementation of the regional wastewater proximity workflow has now been successfully generalized to support national execution.
+The wastewater indicator implementation now supports:
+
+- preprocessing EPA Water Geographic Microdata;
+- preprocessing all twenty-one regional NHDPlus datasets;
+- construction of modeled regional flowline datasets;
+- generation of the national positive-concentration modeled flowline dataset;
+- execution through a unified workflow orchestrator; and
+- end-to-end validation for Rhode Island.
 
 Remaining work includes:
 
-1. Executing the NHDPlus preprocessing and modeled flowline construction workflow for the remaining regional VPUs.
-2. Generating the complete national positive-concentration modeled flowline dataset.
-3. Implementing the national wastewater indicator orchestrator (`wastewater_indicator.py`).
-4. Comparing national results with EJAM/EJSCREEN reference values.
-5. Performing additional QA/QC, production testing, and documentation.
+1. Executing the wastewater indicator nationally across all supported states.
+2. Comparing generated indicator values with EJAM/EJSCREEN reference products.
+3. Performing additional QA/QC and production-scale validation.
+4. Finalizing documentation.
