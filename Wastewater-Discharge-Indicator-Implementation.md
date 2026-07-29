@@ -441,6 +441,7 @@ scripts/wastewater/
 ├── wastewater_combine_flowlines.py
 ├── wastewater_proximity.py
 ├── wastewater_indicator.py
+├── wastewater_national_qa.py
 ├── run_state_validation.sh
 ├── readme.md
 └── wastewater_source_data.md
@@ -963,7 +964,7 @@ Implementation of the wastewater proximity workflow confirmed that the EPA Water
 
 Consequently, the production workflow does not reproduce EPA's downstream hydrologic transport model. Instead, the implementation begins from the publicly available modeled flowline concentrations and performs the spatial proximity calculations described in the EJScreen Technical Documentation.
 
-Completion of this stage establishes the first fully operational implementation of the Wastewater Discharge indicator within the PEDP pipeline framework. The remaining work consists primarily of executing the workflow nationally across all regional VPUs, validating national outputs against EJAM and EJScreen reference products, and integrating the indicator into the complete PEDP production workflow.
+Completion of this stage established the first fully operational implementation of the Wastewater Discharge indicator within the PEDP pipeline framework. Subsequent development generalized the workflow for national execution across all twenty-one conterminous NHDPlus VPUs, automated state-level processing through a unified orchestrator, and completed successful generation of wastewater indicator outputs for every supported CONUS state. Remaining work now focuses on validation against EJAM and EJScreen reference products together with final production-scale quality assurance.
 
 ---
 
@@ -1127,6 +1128,62 @@ The complete workflow successfully:
 
 These validation results confirm successful integration of the national preprocessing workflow with the wastewater proximity implementation.
 
+### National Execution
+
+Following successful Rhode Island validation, the complete wastewater indicator workflow was executed nationally using the workflow orchestrator.
+
+The orchestrator automatically:
+
+1. verified the national modeled flowline dataset;
+2. skipped completed preprocessing products when appropriate;
+3. executed wastewater proximity calculations independently for every supported CONUS state;
+4. verified the expected outputs for each state; and
+5. generated accompanying quality-assurance reports.
+
+National execution completed successfully for all forty-eight conterminous states together with the District of Columbia.
+
+The completed workflow generated:
+
+| Metric | Value |
+|----------|-------:|
+| Jurisdictions processed | 49 |
+| Final block-group datasets | 49 |
+| QA reports generated | 49 |
+
+Verification confirmed that every processed jurisdiction produced the complete set of expected outputs, including:
+
+- targeted Census blocks;
+- block-flowline contribution tables;
+- final Census block-group indicator values; and
+- workflow quality-assurance summaries.
+
+Successful completion of the national workflow demonstrates that the implementation scales from regional development datasets to complete national production processing while maintaining consistent outputs across all supported jurisdictions.
+
+### National Quality Assurance
+
+Following national execution, an additional quality-assurance workflow (`wastewater_national_qa.py`) was implemented to summarize the completed indicator outputs across all processed jurisdictions.
+
+The workflow automatically computes summary statistics for every state together with national aggregate statistics, including:
+
+- Census block-group counts;
+- minimum, maximum, mean, and median wastewater scores;
+- zero-valued indicators;
+- missing values; and
+- state-level summary rankings.
+
+National quality assurance produced the following results:
+
+| Metric | Value |
+|----------|-------:|
+| Jurisdictions processed | 49 |
+| Total Census block groups | 238,193 |
+| Missing values | 0 |
+| Zero-valued block groups | 60,358 |
+
+The quality-assurance summary confirmed that every supported jurisdiction completed successfully, no missing indicator values were produced, and the resulting indicator distribution is consistent with the highly skewed distribution expected for a proximity-based environmental exposure indicator.
+
+Additional investigation of unusually large wastewater scores identified localized hotspots associated with individual modeled NHDPlus flowlines. Inspection confirmed that these values originate from the EPA Water Geographic Microdata rather than from duplicate joins, aggregation errors, or proximity calculation issues, providing additional confidence in the correctness of the implemented workflow.
+
 ## Remaining Work
 
 The wastewater indicator implementation now supports:
@@ -1135,12 +1192,12 @@ The wastewater indicator implementation now supports:
 - preprocessing all twenty-one regional NHDPlus datasets;
 - construction of modeled regional flowline datasets;
 - generation of the national positive-concentration modeled flowline dataset;
-- execution through a unified workflow orchestrator; and
-- end-to-end validation for Rhode Island.
+- execution through a unified workflow orchestrator;
+- successful national execution across all supported CONUS states; and
+- national quality-assurance reporting.
 
 Remaining work includes:
 
-1. Executing the wastewater indicator nationally across all supported states.
-2. Comparing generated indicator values with EJAM/EJSCREEN reference products.
-3. Performing additional QA/QC and production-scale validation.
-4. Finalizing documentation.
+1. Comparing generated indicator values with EJAM and EJScreen reference products.
+2. Performing final validation of indicator agreement with the reference implementation.
+3. Completing any remaining production-scale QA/QC identified during validation.
