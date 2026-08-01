@@ -33,12 +33,6 @@ Cloud-based workflows supporting large-scale indicator reconstruction and proces
 
 ---
 
-## Validation & Analysis *(Coming Soon)*
-
-This section will document validation frameworks, quality assurance procedures, comparisons between original and updated EJSCREEN indicators, and spatial analyses of indicator changes.
-
----
-
 ## Navigation
 
 For an organized index of all wiki pages, visit the [[Navigation]] page.
