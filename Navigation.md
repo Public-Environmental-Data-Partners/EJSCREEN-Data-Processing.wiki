@@ -26,8 +26,3 @@ Documentation for indicators currently under development, prototype workflows, a
 Cloud-based workflows supporting large-scale indicator reconstruction and processing.
 
 - [RSEI Cell-Level Toxic Releases Reconstruction Workflow (Google Cloud)](RSEI-Cell-Level-Toxic-Releases-Reconstruction-Workflow)
-
----
-
-### Validation & Analysis *(Coming Soon)*
-Documentation for comparing updated indicators with the original EJSCREEN releases, including validation metrics, QA/QC procedures, and spatial analyses of changes.
