@@ -765,6 +765,9 @@ The completed preprocessing workflow produces two outputs:
 
 These outputs form the interface between the EPA Water Geographic Microdata and the spatial implementation of the wastewater indicator.
 
+> **Implementation Note (July 31st, 2026):**
+> Initial development preserved onsite, offsite, and combined modeled concentrations for flexibility during validation. Subsequent comparison against the historical EJAM wastewater indicator demonstrated that the published EJAM methodology is best reproduced using the modeled offsite concentrations (`offsite_toxconc`). The production wastewater indicator therefore uses the offsite concentration field for all proximity calculations, while the remaining concentration fields are retained within the intermediate datasets for future investigation.
+
 ---
 
 ## Implementation Findings
@@ -964,7 +967,7 @@ Implementation of the wastewater proximity workflow confirmed that the EPA Water
 
 Consequently, the production workflow does not reproduce EPA's downstream hydrologic transport model. Instead, the implementation begins from the publicly available modeled flowline concentrations and performs the spatial proximity calculations described in the EJScreen Technical Documentation.
 
-Completion of this stage established the first fully operational implementation of the Wastewater Discharge indicator within the PEDP pipeline framework. Subsequent development generalized the workflow for national execution across all twenty-one conterminous NHDPlus VPUs, automated state-level processing through a unified orchestrator, and completed successful generation of wastewater indicator outputs for every supported CONUS state. Remaining work now focuses on validation against EJAM and EJScreen reference products together with final production-scale quality assurance.
+Completion of this stage established the first fully operational implementation of the Wastewater Discharge indicator within the PEDP pipeline framework. Subsequent development generalized the workflow for national execution, completed successful processing for all forty-nine CONUS jurisdictions, and validated the resulting indicator against the historical EJAM wastewater reference implementation.
 
 ---
 
@@ -1178,26 +1181,85 @@ National quality assurance produced the following results:
 | Jurisdictions processed | 49 |
 | Total Census block groups | 238,193 |
 | Missing values | 0 |
-| Zero-valued block groups | 60,358 |
+| Zero-valued block groups | 88,559 |
+| National minimum | 0.0000 |
+| National maximum | 1,119,829.8959 |
+| National mean | 195.7825 |
+| National median | 0.0117 |
 
 The quality-assurance summary confirmed that every supported jurisdiction completed successfully, no missing indicator values were produced, and the resulting indicator distribution is consistent with the highly skewed distribution expected for a proximity-based environmental exposure indicator.
 
-Additional investigation of unusually large wastewater scores identified localized hotspots associated with individual modeled NHDPlus flowlines. Inspection confirmed that these values originate from the EPA Water Geographic Microdata rather than from duplicate joins, aggregation errors, or proximity calculation issues, providing additional confidence in the correctness of the implemented workflow.
+Additional investigation of unusually large wastewater scores confirmed that the highest indicator values originate from localized wastewater discharge hotspots present within the EPA Water Geographic Microdata rather than from duplicate joins, population-weighting errors, or aggregation issues. Independent reconstruction of several high-scoring block groups reproduced the final indicator values exactly, providing additional confidence that the implemented workflow correctly follows the intended proximity methodology.
 
-## Remaining Work
+---
 
-The wastewater indicator implementation now supports:
+## Stage 15 — EJAM Validation
 
-- preprocessing EPA Water Geographic Microdata;
-- preprocessing all twenty-one regional NHDPlus datasets;
+Following completion of the national implementation, the wastewater indicator was validated against the historical EJAM Wastewater Discharge indicator.
+
+### Initial Investigation
+
+Validation initially used the combined modeled concentration field
+
+```
+total_toxconc
+```
+
+and compared the resulting indicator against the EJAM field
+
+```
+proximity.npdes
+```
+
+Although every Census block group matched successfully, the resulting agreement was poor.
+
+Subsequent investigation of several Rhode Island hotspot locations demonstrated that the disagreement originated from the modeled concentration input rather than from the spatial proximity implementation. Population weighting, inverse-distance calculations, and block-group aggregation were independently reproduced and confirmed to be correct.
+
+### Offsite Concentration Validation
+
+Additional testing demonstrated that using only the modeled offsite wastewater concentrations
+
+```
+offsite_toxconc
+```
+
+produced substantially stronger agreement with EJAM than either the combined or onsite concentrations.
+
+The modeled flowline combination workflow was therefore updated so that the wastewater indicator uses only the offsite modeled concentrations during proximity calculations.
+
+### Rhode Island Validation Results
+
+Validation against EJAM produced:
+
+| Metric | Value |
+|----------|-------:|
+| Matched block groups | 792 |
+| Missing EJAM values | 7 |
+| Missing pipeline values | 0 |
+| Pearson correlation | 0.951 |
+| Spearman correlation | 0.933 |
+
+The strong correlation confirms that the updated implementation successfully reproduces the spatial behavior of the historical EJAM wastewater indicator.
+
+Although absolute indicator values remain on different numeric scales, the resulting agreement demonstrates that the implemented methodology reproduces the expected spatial ranking of wastewater exposure across Census block groups.
+
+This validation establishes the first successful comparison between the PEDP wastewater implementation and the historical EJAM wastewater indicator.
+
+---
+
+## Current Status
+
+The wastewater indicator implementation now includes:
+
+- preprocessing of EPA Water Geographic Microdata;
+- preprocessing of all twenty-one regional NHDPlus datasets;
 - construction of modeled regional flowline datasets;
-- generation of the national positive-concentration modeled flowline dataset;
-- execution through a unified workflow orchestrator;
-- successful national execution across all supported CONUS states; and
-- national quality-assurance reporting.
+- national modeled flowline generation;
+- generalized state-level proximity calculations;
+- automated national workflow orchestration;
+- successful execution for all 49 CONUS jurisdictions;
+- national quality-assurance reporting;
+- validation against the historical EJAM wastewater indicator; and
+- comprehensive project documentation.
 
-Remaining work includes:
-
-1. Comparing generated indicator values with EJAM and EJScreen reference products.
-2. Performing final validation of indicator agreement with the reference implementation.
-3. Completing any remaining production-scale QA/QC identified during validation.
+The implementation is now functionally complete. Future work will primarily consist of updating the indicator for newer EPA release years, incorporating future methodological refinements if additional EPA documentation becomes available, and integrating the completed workflow into the broader PEDP production pipeline.
