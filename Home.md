@@ -6,7 +6,7 @@ This wiki contains documentation for local indicator pipelines, cloud-based reco
 
 ---
 
-## Local EJSCREEN Indicator Pipelines
+## Local EJSCREEN Indicator Pipelines 
 
 Step-by-step guides for running, validating, and executing completed indicator workflows.
 
