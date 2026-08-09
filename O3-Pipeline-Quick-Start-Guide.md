@@ -2,6 +2,8 @@
 
 This page provides a concise guide for executing the Ozone (O3) indicator pipeline locally. It is intended as a quick reference for users who want to run the pipeline without the development history and troubleshooting details.
 
+> **Environment:** This workflow was developed and tested on macOS using Terminal (`zsh`) and `python3`. Commands are shown for this environment.
+
 For implementation notes, troubleshooting, validation results, and development history, see the [[O3 Straw Pipeline Local Workflow]].
 
 ---
