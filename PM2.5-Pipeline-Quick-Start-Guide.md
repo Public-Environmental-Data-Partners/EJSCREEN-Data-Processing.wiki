@@ -2,6 +2,8 @@
 
 This page provides a concise guide for executing the PM2.5 indicator pipeline locally. It is intended as a quick reference for users who want to run the pipeline without the development history, detailed validation results, or additional implementation notes.
 
+> **Environment:** This workflow was developed and tested on macOS using Terminal (`zsh`) and `python3`. Commands are shown for this environment.
+
 For detailed documentation and validation results, see the [[PM2.5 Straw Pipeline Local Workflow]].
 
 ---
