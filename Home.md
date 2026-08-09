@@ -2,13 +2,25 @@
 
 Welcome to the PEDP EJSCREEN documentation.
 
-This wiki contains documentation for local indicator pipelines, cloud-based reconstruction workflows, and development notes supporting the redevelopment and updating of EPA EJSCREEN environmental justice indicators.
+This wiki contains quick-start execution guides, detailed pipeline documentation, cloud-based reconstruction workflows, and development notes supporting the redevelopment and updating of EPA EJSCREEN environmental justice indicators.
 
 ---
 
-## Local EJSCREEN Indicator Pipelines 
+## Quick Start: Indicator Execution Guides
 
-Step-by-step guides for running, validating, and executing completed indicator workflows.
+Concise guides for running completed indicator pipelines. Start here if you want to execute a pipeline without the detailed development history or troubleshooting notes.
+
+- [[O3 Pipeline Quick Start Guide]]
+- [[PM2.5 Pipeline Quick Start Guide]]
+- [[Superfund Pipeline Quick Start Guide]]
+- [[Toxic Releases to Air Pipeline Quick Start Guide]]
+- [[Wastewater Discharge Pipeline Quick Start Guide]]
+
+---
+
+## Detailed Local Pipeline Documentation
+
+Detailed documentation covering pipeline development, validation, troubleshooting, implementation decisions, and execution.
 
 - [[O3 Straw Pipeline Local Workflow]]
 - [[PM2.5 Straw Pipeline Local Workflow]]
@@ -18,7 +30,7 @@ Step-by-step guides for running, validating, and executing completed indicator w
 
 ## Indicator Research & Development
 
-Documentation for indicators currently under investigation, prototype workflows, and implementation notes.
+Detailed documentation for indicator reconstruction, development, methodology, and implementation.
 
 - [[Toxic Releases to Air Pipeline (Local Development)]]
 - [[Wastewater Discharge Indicator Implementation]]
