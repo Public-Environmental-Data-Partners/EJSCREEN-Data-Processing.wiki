@@ -331,8 +331,11 @@ The investigation now establishes the following:
 - The Water Geographic Microdata described in the EPA documentation are not contained within the publicly distributed RSEI Queries package.
 - EPA Water Geographic Microdata containing modelled downstream toxicity-weighted concentrations were identified following further investigation. These datasets provide the modelled flowline results from the RSEI water model and substantially simplify the implementation of the wastewater indicator by eliminating the need to reproduce the hydrologic transport model from first principles.
 
-Taken together, these findings strongly suggest that the Water Geographic Microdata are generated during an earlier internal stage of the RSEI modelling workflow and subsequently used to populate the relational databases distributed through the RSEI Queries package. Consequently, the principal remaining challenge in reproducing the EJScreen Wastewater Discharge indicator is identifying the original Water Geographic Microdata (or an equivalent reproducible source) that links wastewater releases to modelled NHD flowline concentrations.
+Taken together, these findings showed that reconstructing the wastewater indicator directly from the public RSEI relational databases would require reproducing an upstream hydrologic modelling stage that was not represented in the distributed Access databases.
 
+Subsequent identification of the EPA Water Geographic Microdata resolved this limitation by providing the modeled NHDPlus flowline concentrations directly. The final production implementation therefore uses the Water Geographic Microdata as the primary environmental input rather than reconstructing EPA's downstream transport model from the release-level relational tables.
+
+The earlier relational-data investigation remains important to the development history because it established how wastewater releases, facilities, offsite destinations, chemicals, toxicity metrics, and NHDPlus identifiers are represented within the publicly distributed RSEI data.
 ---
 
 # Water Geographic Microdata Preprocessing
@@ -425,16 +428,14 @@ The successful prototype demonstrates that the production workflow can be implem
 
 The implementation is organized into a series of independent modules, each responsible for a specific stage of the wastewater indicator workflow.
 
-The current project structure is:
+The final production project structure is:
 
 ```text
 scripts/wastewater/
 
-├── wastewater_config.json
-├── wastewater_config.py
-├── nhdplus_config.py
+├── README.md
 ├── fetch_nhdplus.py
-├── wastewater_preprocess.py
+├── nhdplus_config.py
 ├── wastewater_microdata_preprocess.py
 ├── wastewater_nhdplus_preprocess.py
 ├── wastewater_model_flowlines.py
@@ -442,10 +443,10 @@ scripts/wastewater/
 ├── wastewater_proximity.py
 ├── wastewater_indicator.py
 ├── wastewater_national_qa.py
-├── run_state_validation.sh
-├── readme.md
 └── wastewater_source_data.md
 ```
+
+Earlier development also included release-level preprocessing, wastewater-specific configuration files, Superfund-derived templates, and validation helper scripts. These were useful during investigation and prototyping but were not retained in the final production code because the Water Geographic Microdata provided the modeled downstream concentration information required by the indicator directly.
 
 The responsibilities of the primary modules are:
 
@@ -472,11 +473,9 @@ The responsibilities of the primary modules are:
 
 The workflow is intentionally modular so that relational preprocessing, EPA microdata preprocessing, and spatial indicator calculations can be developed, validated, and maintained independently. This separation also allows improvements to one stage of the workflow without requiring changes to the remaining components.
 
-Together, `wastewater_preprocess.py` and `wastewater_microdata_preprocess.py` produce the two primary preprocessing products required for the wastewater indicator: 
+The final production workflow begins with the EPA Water Geographic Microdata. `wastewater_microdata_preprocess.py` converts the raw onsite and offsite Water Geographic Microdata into a COMID-level modeled concentration dataset. These concentrations are then joined to regional NHDPlus geometry, combined nationally, and passed to the proximity workflow.
 
-(1) a canonical wastewater release dataset describing TRI wastewater releases and 
-
-(2) a COMID-level modelled flowline dataset describing EPA's downstream transport results. These datasets form the inputs to the spatial implementation performed by `wastewater_indicator.py`
+The earlier release-level reconstruction documented in Stages 3–5 remains part of the implementation history but is not required for production execution.
 
 ---
 
@@ -484,80 +483,79 @@ Together, `wastewater_preprocess.py` and `wastewater_microdata_preprocess.py` pr
 
 ---
 
-## Stage 1 — Configuration
+## Stage 1 — Pipeline Inputs and Regional Configuration
 
-The wastewater configuration files define:
+The final wastewater workflow does not rely on a separate wastewater configuration file. Regional NHDPlus definitions are centralized in `nhdplus_config.py`, while processing options are provided through the command-line interfaces of the individual pipeline scripts.
 
-- local and remote pipeline paths;
-- preprocessing output locations;
-- NHDPlus input locations;
-- modelled flowline output locations;
-- TRI reporting year;
-- modelled wastewater media codes;
-- hydrologic transport parameters; and
-- EJScreen proximity parameters.
+The primary runtime parameters include:
 
-The current configuration includes the documented model thresholds:
+- Water Geographic Microdata reporting year;
+- NHDPlus Vector Processing Unit (VPU);
+- Census state;
+- modeled-flowline input path;
+- proximity search distance;
+- output locations; and
+- overwrite behavior.
 
-```text
-Maximum downstream distance: 300 km
-Maximum downstream travel time: 7 days
-Minimum modelled concentration: 1 × 10⁻⁹ mg/L
-EJScreen search distance: 10 km
-```
+The production proximity calculation uses:
 
-These values remain configurable pending further validation against the EPA methodology.
+    Search distance: 10 km
+    Minimum effective distance: 0.1 km
+    Maximum inverse-distance weight: 10
+
+Earlier development included additional hydrologic transport parameters such as maximum downstream distance and travel time while investigating whether EPA's water transport model would need to be reproduced. Those parameters are not part of the final production workflow because the EPA Water Geographic Microdata already contain the modeled downstream flowline concentrations.
 
 ---
 
 ## Stage 2 — Overall Workflow
 
-The wastewater indicator is implemented as a sequence of preprocessing and spatial analysis stages.
+The final production wastewater indicator is implemented as a sequence of source-data preprocessing and spatial analysis stages.
 
 ```text
-RSEI Public Release Data
-        │
-        ▼
-Canonical Wastewater Release Dataset
-        │
-        ▼
 EPA Water Geographic Microdata
         │
         ▼
-Water Geographic Microdata Preprocessing
+COMID-Level Concentration Preprocessing
         │
         ▼
-Aggregated COMID-Level Modelled Flowline Dataset
+Regional NHDPlus Geometry
         │
         ▼
-NHDPlus Flowline Geometry
+Regional Modeled Flowlines
         │
         ▼
-Modelled Flowline Dataset
+National Positive-Concentration Flowline Dataset
         │
         ▼
-Spatial Proximity Calculations
+10 km Spatial Proximity Calculation
         │
         ▼
-Block Group Indicator
+Population Weighting
+        │
+        ▼
+Census Block-Group Indicator
+        │
+        ▼
+National QA/QC
 
 ```
+The EPA Water Geographic Microdata provide the modeled downstream toxicity-weighted concentrations generated by the RSEI water model. These concentrations are aggregated by COMID, joined to NHDPlus flowline geometry, and used directly in the EJScreen proximity calculation.
 
-The preprocessing workflow reconstructs the relational release information from the public RSEI databases, while the EPA Water Geographic Microdata provide the modelled downstream toxicity-weighted concentrations for each affected NHDPlus flowline. These modelled results are then joined to the NHDPlus geometry before performing the EJScreen proximity calculations.
+The final production indicator uses the modeled offsite wastewater concentration (`offsite_toxconc`). Onsite and combined concentration fields are retained in intermediate preprocessing outputs for QA and future investigation.
 
-The implemented pathway filtering currently includes:
-
-```text
-Media 3
-Direct Water Releases
-
-Media 6
-Transfers to Publicly Owned Treatment Works (POTWs)
-```
+The earlier RSEI Public Release Data reconstruction described in Stages 3–5 was an important development and source-data investigation pathway, but it is not required to execute the final production workflow.
 
 ---
 
-## Stage 3 — Release Filtering
+> **Historical Development Note**
+>
+> Stages 3–5 document an earlier release-level reconstruction approach developed before the EPA Water Geographic Microdata were identified. This work was important for understanding the structure of the public RSEI relational data, wastewater pathway filtering, facility and offsite COMID assignments, and the relationship between releases and NHDPlus identifiers.
+>
+> These stages are retained as part of the research and implementation history, but the resulting canonical release-level dataset is not required by the final production wastewater pipeline. Once the Water Geographic Microdata were identified, the production workflow was simplified to begin directly from EPA's modeled flowline concentrations.
+
+---
+
+## Stage 3 — Early Release-Level Filtering Investigation
 
 The preprocessing workflow first reads the complete RSEI Releases table before restricting the data to modeled wastewater pathways.
 
@@ -586,7 +584,7 @@ These results verify that the release filtering logic successfully reconstructs 
 
 ---
 
-## Stage 4 — Facility and Offsite Integration
+## Stage 4 — Early Facility and Offsite Integration
 
 Facility and Offsite attributes are joined to each modelled release in order to determine the appropriate starting location for downstream transport.
 
@@ -631,9 +629,9 @@ The remaining missing records will be investigated during quality assurance to d
 
 ---
 
-## Stage 5 — Canonical Release Table
+## Stage 5 — Early Canonical Release Table Prototype
 
-The final preprocessing stage enriches each modelled wastewater release using the remaining RSEI relational tables.
+The release-level prototype preprocessing stage enriches each modelled wastewater release using the remaining RSEI relational tables.
 
 These tables provide the descriptive metadata and toxicity metrics required for downstream hydrologic modelling and indicator calculation.
 
@@ -681,7 +679,7 @@ The dataset consolidates information that is distributed across multiple RSEI re
 - assigned starting reach; and
 - quality-assurance flags documenting record completeness.
 
-This canonical dataset provides the validated relational representation of modelled wastewater releases and serves as the interface between the public RSEI relational databases and the EPA Water Geographic Microdata preprocessing workflow. Consolidating the relational data into a single analysis-ready dataset eliminates the need for repeated joins during subsequent stages of implementation.
+At this stage of development, the canonical dataset was designed to provide a validated relational representation of modeled wastewater releases and to serve as the interface between the public RSEI relational databases and subsequent wastewater development.
 
 The completed release table is written to:
 
@@ -704,7 +702,7 @@ Elements coverage:               100%
 Duplicate ReleaseNumber values:    0
 ```
 
-This dataset now serves as the canonical relational representation of modelled wastewater releases and provides a validated reference dataset for subsequent integration with the EPA Water Geographic Microdata.
+At this stage of development, this dataset served as the canonical relational representation of modeled wastewater releases and provided a validated reference dataset for investigating subsequent integration with the EPA Water Geographic Microdata.
 
 ---
 
@@ -721,7 +719,13 @@ This design provides several advantages:
 - quality assurance can be performed once during preprocessing rather than repeatedly during later stages; and
 - future improvements to the preprocessing or proximity algorithms can be implemented independently of the relational data reconstruction.
 
-Accordingly, the canonical release table forms the interface between relational preprocessing and all subsequent spatial components of the wastewater indicator.
+At the time this approach was developed, the canonical release table was intended to form the interface between relational preprocessing and subsequent spatial components of the wastewater indicator.
+
+---
+
+> **Final implementation decision:** The canonical release-level workflow was not retained as a required production stage after the EPA Water Geographic Microdata were identified. The Water Geographic Microdata already contain the modeled downstream flowline concentrations required by EJScreen, eliminating the need to reconstruct the hydrologic transport process from release-level records.
+>
+> The release-level work is retained in this documentation because it was an important part of the source-data investigation and helped establish how RSEI represents wastewater releases and NHDPlus assignments.
 
 ---
 
@@ -924,32 +928,20 @@ The proximity workflow performs the following steps:
 
 To improve computational efficiency, the implementation uses GeoPandas spatial indexing to identify candidate flowlines prior to calculating exact geometric distances. This substantially reduces the number of distance calculations required while preserving the exact EJScreen search distance methodology.
 
-### Validation Results
+### Final Rhode Island Production Test
 
-The completed workflow was validated using the Northeast regional dataset (VPU 01) and the State of Rhode Island.
-
-Quality assurance produced the following results:
+Following adoption of the offsite-only concentration methodology and national modeled-flowline input, the final production workflow was re-tested for Rhode Island.
 
 | Metric | Value |
 |----------|-------:|
-| Regional VPU | 01 |
 | Validation State | Rhode Island |
-| Total modeled flowlines | 68,837 |
-| Positive modeled flowlines | 2,590 |
+| Positive modeled flowlines loaded | 76,494 |
 | Census blocks | 25,649 |
-| Targeted Census blocks | 21,008 |
-| Block-flowline pairs | 513,516 |
+| Targeted Census blocks | 19,928 |
+| Block-flowline pairs | 482,374 |
 | Final Census block groups | 792 |
 
-The resulting wastewater indicator produced:
-
-| Statistic | Value |
-|------------|------:|
-| Minimum score | 0.0000 |
-| Maximum score | 122.8989 |
-| Mean score | 7.3235 |
-| Positive block groups | 708 |
-| Zero-valued block groups | 84 |
+The workflow completed successfully and produced the expected targeted-block, block-flowline, block-group score, and QA outputs.
 
 Additional validation confirmed that:
 
@@ -1057,11 +1049,32 @@ National processing produced:
 | Metric | Value |
 |----------|-------:|
 | Processed VPUs | 21 |
-| Total positive modeled flowlines | 113,920 |
+| Total positive offsite-concentration flowlines | 76,494 |
 | Duplicate COMIDs | 0 |
 | Output CRS | EPSG:4269 |
 
 The absence of duplicate COMIDs confirms that independently processed regional datasets can be combined into a single national modeled flowline dataset without introducing duplicate modeled stream segments.
+
+The final production dataset retains flowlines with positive `offsite_toxconc` values. During earlier development, combined modeled concentrations were also evaluated, which produced a larger set of positive modeled flowlines. Validation against EJAM subsequently demonstrated that the offsite-only concentration field provides substantially stronger agreement with the historical wastewater indicator, so the national production dataset was updated accordingly.
+
+### Year-Specific National Outputs
+
+The national combination workflow supports year-specific modeled-flowline inputs and outputs.
+
+The default national output naming convention is:
+
+    wastewater_flowlines_conus_<year>_positive.parquet
+
+with a corresponding QA file:
+
+    wastewater_flowlines_conus_<year>_positive_qa.json
+
+For example:
+
+    wastewater_flowlines_conus_2021_positive.parquet
+    wastewater_flowlines_conus_2022_positive.parquet
+
+This prevents outputs for different Water Geographic Microdata reporting years from being mixed or overwritten.
 
 ---
 
@@ -1103,33 +1116,38 @@ The orchestrator provides a single entry point for indicator generation while co
 
 ### Implementation
 
+`wastewater_indicator.py` provides the primary entry point for the final indicator-generation stage.
+
+The Water Geographic Microdata preprocessing and regional NHDPlus modeled-flowline construction stages must be completed before running the orchestrator.
+
 The orchestrator:
 
-1. reads local or remote pipeline configuration;
-2. validates requested processing states;
-3. verifies the existence of the national modeled flowline dataset;
-4. rebuilds the national dataset when required;
-5. executes the wastewater proximity workflow for each requested state;
-6. verifies that all expected outputs were successfully generated; and
-7. reports processing status for each state.
+1. accepts local or remote storage mode, with local execution currently implemented;
+2. validates the requested state or selects all supported CONUS jurisdictions;
+3. propagates the selected Water Geographic Microdata reporting year;
+4. identifies the corresponding year-specific national modeled-flowline dataset;
+5. constructs that national dataset from the regional modeled-flowline outputs when it does not already exist;
+6. executes the wastewater proximity calculation for each requested state;
+7. skips completed outputs unless `--overwrite` is supplied;
+8. verifies that all expected state outputs were generated; and
+9. reports processing status.
 
-The implementation supports overwrite control, automatic skipping of completed outputs, and execution of individual states or complete national processing using a common command-line interface.
+This design separates the source-data preprocessing stages from repeated state-level indicator execution.
 
-### Rhode Island Validation
+### Rhode Island Final Workflow Validation
 
-End-to-end validation was performed using Rhode Island.
+End-to-end indicator-generation validation was performed using Rhode Island and the final offsite-only national modeled-flowline dataset.
 
-The complete workflow successfully:
+The workflow successfully:
 
-- constructed the national modeled flowline dataset;
-- loaded 113,920 modeled positive-concentration flowlines;
+- loaded 76,494 positive offsite-concentration modeled flowlines;
 - processed 25,649 Census blocks;
-- identified 21,008 targeted Census blocks;
-- generated 513,516 block-flowline pairs;
+- identified 19,928 targeted Census blocks;
+- generated 482,374 block-flowline pairs;
 - aggregated results to 792 Census block groups; and
 - produced all expected indicator and quality-assurance outputs.
 
-These validation results confirm successful integration of the national preprocessing workflow with the wastewater proximity implementation.
+These results confirm that the production workflow remains operational following the final methodology and year-handling updates.
 
 ### National Execution
 
@@ -1138,7 +1156,7 @@ Following successful Rhode Island validation, the complete wastewater indicator 
 The orchestrator automatically:
 
 1. verified the national modeled flowline dataset;
-2. skipped completed preprocessing products when appropriate;
+2. skipped completed state-level indicator outputs when appropriate;
 3. executed wastewater proximity calculations independently for every supported CONUS state;
 4. verified the expected outputs for each state; and
 5. generated accompanying quality-assurance reports.
@@ -1174,7 +1192,7 @@ The workflow automatically computes summary statistics for every state together 
 - missing values; and
 - state-level summary rankings.
 
-National quality assurance produced the following results:
+National quality assurance for the final 2021 offsite-only production workflow produced the following results:
 
 | Metric | Value |
 |----------|-------:|
@@ -1190,6 +1208,32 @@ National quality assurance produced the following results:
 The quality-assurance summary confirmed that every supported jurisdiction completed successfully, no missing indicator values were produced, and the resulting indicator distribution is consistent with the highly skewed distribution expected for a proximity-based environmental exposure indicator.
 
 Additional investigation of unusually large wastewater scores confirmed that the highest indicator values originate from localized wastewater discharge hotspots present within the EPA Water Geographic Microdata rather than from duplicate joins, population-weighting errors, or aggregation issues. Independent reconstruction of several high-scoring block groups reproduced the final indicator values exactly, providing additional confidence that the implemented workflow correctly follows the intended proximity methodology.
+
+### Reporting-Year Handling
+
+The selected `--year` value is propagated throughout the final indicator-generation workflow.
+
+For example:
+
+    python3 wastewater/wastewater_indicator.py \
+      local \
+      --year 2021
+
+uses:
+
+    wastewater_flowlines_conus_2021_positive.parquet
+
+while:
+
+    python3 wastewater/wastewater_indicator.py \
+      local \
+      --year 2022
+
+uses:
+
+    wastewater_flowlines_conus_2022_positive.parquet
+
+The same reporting year is also passed to the state-level proximity calculation. This prevents a requested reporting year from being paired accidentally with a modeled-flowline dataset from a different year.
 
 ---
 
@@ -1227,6 +1271,10 @@ produced substantially stronger agreement with EJAM than either the combined or 
 
 The modeled flowline combination workflow was therefore updated so that the wastewater indicator uses only the offsite modeled concentrations during proximity calculations.
 
+Accordingly, the final production workflow retains flowlines with positive `offsite_toxconc` values during national modeled-flowline construction. For compatibility with the downstream proximity interface, the selected offsite concentration is passed to the proximity calculation as the production wastewater concentration measure.
+
+This decision affects only the concentration input used by the final indicator. The underlying NHDPlus geometry, 10 km search distance, inverse-distance weighting, Census block population weighting, and block-group aggregation methodology remain unchanged.
+
 ### Rhode Island Validation Results
 
 Validation against EJAM produced:
@@ -1249,17 +1297,22 @@ This validation establishes the first successful comparison between the PEDP was
 
 ## Current Status
 
-The wastewater indicator implementation now includes:
+The wastewater indicator implementation is now functionally complete for the validated 2021 workflow.
+
+The final production implementation includes:
 
 - preprocessing of EPA Water Geographic Microdata;
 - preprocessing of all twenty-one regional NHDPlus datasets;
 - construction of modeled regional flowline datasets;
-- national modeled flowline generation;
+- national positive offsite-concentration modeled-flowline generation;
+- year-specific modeled-flowline input and output handling;
 - generalized state-level proximity calculations;
-- automated national workflow orchestration;
+- automated indicator-generation orchestration;
 - successful execution for all 49 CONUS jurisdictions;
 - national quality-assurance reporting;
 - validation against the historical EJAM wastewater indicator; and
-- comprehensive project documentation.
+- comprehensive implementation and development documentation.
 
-The implementation is now functionally complete. Future work will primarily consist of updating the indicator for newer EPA release years, incorporating future methodological refinements if additional EPA documentation becomes available, and integrating the completed workflow into the broader PEDP production pipeline.
+The production methodology uses `offsite_toxconc` as the modeled wastewater concentration input and applies the EJScreen-style 10 km inverse-distance proximity calculation before population-weighted aggregation to Census block groups.
+
+Earlier release-level reconstruction, configuration prototypes, and template-based development work are retained in this documentation as part of the research history but are not required by the final production code.
