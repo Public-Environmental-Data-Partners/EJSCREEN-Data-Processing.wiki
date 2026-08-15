@@ -12,21 +12,15 @@ For detailed methodology, implementation history, validation results, and develo
 
 From the repository root:
 
-```bash
-cd scripts
-```
+    cd scripts
 
 Activate the project virtual environment:
 
-```bash
-source .venv/bin/activate
-```
+    source .venv/bin/activate
 
 The terminal prompt should now begin with:
 
-```text
-(.venv)
-```
+    (.venv)
 
 Run all remaining commands from the `scripts` directory with this environment active.
 
@@ -36,13 +30,11 @@ Run all remaining commands from the `scripts` directory with this environment ac
 
 The wastewater indicator uses EPA Water Geographic Microdata containing modeled toxicity-weighted concentrations associated with NHDPlus flowlines.
 
-The standard workflow uses the onsite and offsite Water Geographic Microdata archives configured by the preprocessing script.
+The standard workflow reads the onsite and offsite Water Geographic Microdata archives from the pipeline download directory.
 
 For the default 2021 reporting year:
 
-```bash
-python3 wastewater/wastewater_microdata_preprocess.py --year 2021
-```
+    python3 wastewater/wastewater_microdata_preprocess.py --year 2021
 
 The preprocessing workflow:
 
@@ -60,30 +52,26 @@ The preprocessing workflow:
 
 The national workflow uses all 21 conterminous U.S. NHDPlus Vector Processing Units (VPUs):
 
-```text
-01 02 03N 03S 03W 04 05 06 07 08 09
-10L 10U 11 12 13 14 15 16 17 18
-```
+    01 02 03N 03S 03W 04 05 06 07 08 09
+    10L 10U 11 12 13 14 15 16 17 18
 
 Each VPU must be downloaded, preprocessed, and joined with the Water Geographic Microdata.
 
 Run:
 
-```bash
-for VPU in 01 02 03N 03S 03W 04 05 06 07 08 09 10L 10U 11 12 13 14 15 16 17 18; do
-  echo "Processing VPU $VPU"
+    for VPU in 01 02 03N 03S 03W 04 05 06 07 08 09 10L 10U 11 12 13 14 15 16 17 18; do
+      echo "Processing VPU $VPU"
 
-  python3 wastewater/fetch_nhdplus.py \
-    --vpu "$VPU"
+      python3 wastewater/fetch_nhdplus.py \
+        --vpu "$VPU"
 
-  python3 wastewater/wastewater_nhdplus_preprocess.py \
-    --vpu "$VPU"
+      python3 wastewater/wastewater_nhdplus_preprocess.py \
+        --vpu "$VPU"
 
-  python3 wastewater/wastewater_model_flowlines.py \
-    --vpu "$VPU" \
-    --year 2021
-done
-```
+      python3 wastewater/wastewater_model_flowlines.py \
+        --vpu "$VPU" \
+        --year 2021
+    done
 
 This workflow:
 
@@ -98,15 +86,11 @@ This workflow:
 
 The proximity calculation requires 2020 Census block population-weight files under:
 
-```text
-shared/pipeline/preprocessed_input/census_block_weights_2020/
-```
+    shared/pipeline/preprocessed_input/census_block_weights_2020/
 
 For example:
 
-```text
-census_block_weights_2020_RI.csv
-```
+    census_block_weights_2020_RI.csv
 
 For national execution, the required block-weight files must be available for all supported CONUS jurisdictions.
 
@@ -114,36 +98,42 @@ For national execution, the required block-weight files must be available for al
 
 ## 5. Run the Wastewater Indicator
 
-`wastewater_indicator.py` is the main execution entry point for the completed indicator workflow.
+`wastewater_indicator.py` is the main execution entry point for the final indicator-generation stage. The Water Geographic Microdata and regional NHDPlus modeled-flowline preprocessing steps described above must be completed first.
 
 ### Single-State Run
 
 Example for Rhode Island:
 
-```bash
-python3 wastewater/wastewater_indicator.py \
-  local \
-  --state RI \
-  --year 2021
-```
+    python3 wastewater/wastewater_indicator.py \
+      local \
+      --state RI \
+      --year 2021
 
 ### National Run
 
 To process all supported CONUS jurisdictions:
 
-```bash
-python3 wastewater/wastewater_indicator.py \
-  local \
-  --year 2021
-```
+    python3 wastewater/wastewater_indicator.py \
+      local \
+      --year 2021
 
-If the standard combined national modeled-flowline dataset does not already exist, the orchestrated workflow can construct it from the regional modeled-flowline inputs before executing the state proximity calculations.
+If the standard combined national modeled-flowline dataset for the selected year does not already exist, the orchestrated workflow constructs it from the regional modeled-flowline inputs before executing the state proximity calculations.
+
+For example, `--year 2021` uses:
+
+    wastewater/pipeline/preprocessed_input/modeled_flowlines/
+    wastewater_flowlines_conus_2021_positive.parquet
+
+and `--year 2022` would use:
+
+    wastewater/pipeline/preprocessed_input/modeled_flowlines/
+    wastewater_flowlines_conus_2022_positive.parquet
 
 The national workflow processes:
 
-```text
-48 conterminous states + District of Columbia = 49 jurisdictions
-```
+    48 conterminous states + District of Columbia = 49 jurisdictions
+
+For testing or custom execution, `wastewater_proximity.py` can also be run directly with either a regional `--vpu` input or an explicit `--flowlines` GeoParquet.
 
 ---
 
@@ -161,15 +151,11 @@ For each jurisdiction, the pipeline:
 
 The primary output for each jurisdiction is:
 
-```text
-wastewater/pipeline/output/indicators/{STATE}/final_bg_scores.csv
-```
+    wastewater/pipeline/output/indicators/{STATE}/final_bg_scores.csv
 
 For example:
 
-```text
-wastewater/pipeline/output/indicators/RI/final_bg_scores.csv
-```
+    wastewater/pipeline/output/indicators/RI/final_bg_scores.csv
 
 ---
 
@@ -177,9 +163,7 @@ wastewater/pipeline/output/indicators/RI/final_bg_scores.csv
 
 After national execution, run:
 
-```bash
-python3 wastewater/wastewater_national_qa.py
-```
+    python3 wastewater/wastewater_national_qa.py
 
 This summarizes:
 
@@ -192,18 +176,14 @@ This summarizes:
 
 The completed national workflow produced:
 
-```text
-49 jurisdictions
-238,193 Census block groups
-0 missing indicator values
-```
+    49 jurisdictions
+    238,193 Census block groups
+    0 missing indicator values
 
 QA outputs are written to:
 
-```text
-wastewater/pipeline/output/qa/wastewater_national_summary.csv
-wastewater/pipeline/output/qa/wastewater_national_summary.txt
-```
+    wastewater/pipeline/output/qa/wastewater_national_summary.csv
+    wastewater/pipeline/output/qa/wastewater_national_summary.txt
 
 ---
 
@@ -211,28 +191,20 @@ wastewater/pipeline/output/qa/wastewater_national_summary.txt
 
 Confirm that all jurisdiction outputs were generated:
 
-```bash
-find wastewater/pipeline/output/indicators \
-  -name "final_bg_scores.csv" | wc -l
-```
+    find wastewater/pipeline/output/indicators \
+      -name "final_bg_scores.csv" | wc -l
 
 Expected result:
 
-```text
-49
-```
+    49
 
 Preview a state output:
 
-```bash
-head wastewater/pipeline/output/indicators/RI/final_bg_scores.csv
-```
+    head wastewater/pipeline/output/indicators/RI/final_bg_scores.csv
 
 Confirm that the Rhode Island output exists:
 
-```bash
-ls -lh wastewater/pipeline/output/indicators/RI/final_bg_scores.csv
-```
+    ls -lh wastewater/pipeline/output/indicators/RI/final_bg_scores.csv
 
 ---
 
@@ -240,17 +212,23 @@ ls -lh wastewater/pipeline/output/indicators/RI/final_bg_scores.csv
 
 The indicator orchestrator handles the standard national workflow, but the regional modeled-flowline outputs can also be combined explicitly:
 
-```bash
-python3 wastewater/wastewater_combine_flowlines.py \
-  --year 2021
-```
+    python3 wastewater/wastewater_combine_flowlines.py \
+      --year 2021
 
-The standard national output is:
+The default output filename is generated from the selected year:
 
-```text
-wastewater/pipeline/preprocessed_input/modeled_flowlines/
-wastewater_flowlines_conus_2021_positive.parquet
-```
+    wastewater/pipeline/preprocessed_input/modeled_flowlines/
+    wastewater_flowlines_conus_<year>_positive.parquet
+
+For example, `--year 2021` produces:
+
+    wastewater/pipeline/preprocessed_input/modeled_flowlines/
+    wastewater_flowlines_conus_2021_positive.parquet
+
+The corresponding QA output is also year-specific:
+
+    wastewater/pipeline/preprocessed_input/modeled_flowlines/
+    wastewater_flowlines_conus_<year>_positive_qa.json
 
 This step is useful for QA or when the combined national flowline dataset needs to be rebuilt independently.
 
@@ -266,10 +244,8 @@ For detailed validation commands, results, and discussion of the final offsite-o
 
 The Rhode Island validation produced strong agreement with the historical reference:
 
-```text
-Pearson correlation: 0.951
-Spearman correlation: 0.933
-```
+    Pearson correlation: 0.951
+    Spearman correlation: 0.933
 
 ---
 
@@ -277,9 +253,7 @@ Spearman correlation: 0.933
 
 The primary outputs are the state-level Census block-group indicator files:
 
-```text
-wastewater/pipeline/output/indicators/{STATE}/final_bg_scores.csv
-```
+    wastewater/pipeline/output/indicators/{STATE}/final_bg_scores.csv
 
 A complete national run produces one `final_bg_scores.csv` file for each of the 49 supported CONUS jurisdictions.
 
@@ -287,25 +261,23 @@ A complete national run produces one `final_bg_scores.csv` file for each of the 
 
 ## Pipeline Summary
 
-```text
-EPA Water Geographic Microdata
-        ↓
-Aggregate Concentrations by COMID
-        ↓
-21 Regional NHDPlus Datasets
-        ↓
-Modeled Wastewater Flowlines
-        ↓
-National Modeled Flowline Dataset
-        ↓
-10 km Spatial Proximity Calculation
-        ↓
-Population Weighting
-        ↓
-Census Block-Group Scores
-        ↓
-National QA/QC
-```
+    EPA Water Geographic Microdata
+            ↓
+    Aggregate Concentrations by COMID
+            ↓
+    21 Regional NHDPlus Datasets
+            ↓
+    Modeled Wastewater Flowlines
+            ↓
+    National Modeled Flowline Dataset
+            ↓
+    10 km Spatial Proximity Calculation
+            ↓
+    Population Weighting
+            ↓
+    Census Block-Group Scores
+            ↓
+    National QA/QC
 
 ---
 
