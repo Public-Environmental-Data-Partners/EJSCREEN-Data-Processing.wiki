@@ -10,6 +10,7 @@ This wiki contains quick-start execution guides, detailed pipeline documentation
 
 Concise guides for running completed indicator pipelines. Start here if you want to execute a pipeline without the detailed development history or troubleshooting notes.
 
+- [Create v4.2024.0](https://github.com/Public-Environmental-Data-Partners/EJSCREEN-Data-Processing/wiki/v2.32-vs-v3.2022.2-vs-v4.2024.0)
 - [[O3 Pipeline Quick Start Guide]]
 - [[PM2.5 Pipeline Quick Start Guide]]
 - [[Superfund Pipeline Quick Start Guide]]
